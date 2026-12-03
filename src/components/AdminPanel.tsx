@@ -31,15 +31,20 @@ import {
 import { formatIsraeliPrice, readFileAsDataUrl } from '../utils/formatters';
 import { LogoMark } from './LogoMark';
 import { LAYER_ASSETS } from '../utils/visualAssets';
+import { DeliveryConfirmTarget } from './DeliveryConfirmModal';
 
 interface AdminPanelProps {
   onExitAdmin: () => void;
+  onOpenSmsConfirm?: (target: DeliveryConfirmTarget) => void;
 }
 
 type PrimaryAdminTab = 'orders' | 'store';
 type AdminTab = 'packages' | 'builder' | 'shipping' | 'settings';
 
-export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
+export const AdminPanel: React.FC<AdminPanelProps> = ({
+  onExitAdmin,
+  onOpenSmsConfirm,
+}) => {
   const {
     store,
     newOrdersCount,
@@ -367,7 +372,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       </div>
 
       {/* PRIMARY TAB 1: ORDERS */}
-      {mainTab === 'orders' && <AdminOrdersTab />}
+      {mainTab === 'orders' && <AdminOrdersTab onOpenSmsConfirm={onOpenSmsConfirm} />}
 
       {/* PRIMARY TAB 2: STORE MANAGEMENT */}
       {mainTab === 'store' && (

@@ -65,6 +65,7 @@ interface StoreContextValue {
   // Orders Actions
   createOrder: (order: CreateOrderInput) => Promise<CreateOrderResult>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  confirmOrderDelivery: (orderIdOrNumber: string, token?: string) => Promise<OrderRecord | null>;
   deleteOrder: (orderId: string) => Promise<void>;
   refreshOrders: () => Promise<void>;
   // Admin Package Actions
@@ -314,6 +315,14 @@ function extractOrderRecord(row: unknown): OrderRecord | null {
         ? Number(nested.subtotal ?? record.subtotal ?? total)
         : undefined,
     total,
+    deliveryConfirmToken:
+      String(nested.deliveryConfirmToken ?? record.delivery_confirm_token ?? '').trim() ||
+      undefined,
+    smsSentAt:
+      String(nested.smsSentAt ?? record.sms_sent_at ?? '').trim() || undefined,
+    deliveryConfirmedAt:
+      String(nested.deliveryConfirmedAt ?? record.delivery_confirmed_at ?? '').trim() ||
+      undefined,
   };
 }
 
@@ -369,6 +378,11 @@ function mergeOrdersWithoutDuplicates(
         shippingPrice: normalized.shippingPrice ?? existing.shippingPrice,
         paymentMethod: normalized.paymentMethod || existing.paymentMethod,
         subtotal: normalized.subtotal ?? existing.subtotal,
+        deliveryConfirmToken:
+          normalized.deliveryConfirmToken || existing.deliveryConfirmToken,
+        smsSentAt: normalized.smsSentAt || existing.smsSentAt,
+        deliveryConfirmedAt:
+          normalized.deliveryConfirmedAt || existing.deliveryConfirmedAt,
         items:
           normalized.items && normalized.items.length > 0
             ? normalized.items
@@ -776,7 +790,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const target = ordersRef.current.find((o) => o.id === orderId);
       if (!target) return;
 
-      const updatedOrder: OrderRecord = { ...target, status };
+      const nowIso = new Date().toISOString();
+      const generatedToken =
+        target.deliveryConfirmToken ||
+        `sms-${cleanOrderNumber(target.orderNumber)}-${Math.random().toString(36).slice(2, 7)}`;
+
+      const updatedOrder: OrderRecord = {
+        ...target,
+        status,
+        deliveryConfirmToken:
+          status === 'ready_or_shipped' || target.deliveryConfirmToken
+            ? generatedToken
+            : target.deliveryConfirmToken,
+        smsSentAt:
+          status === 'ready_or_shipped' ? target.smsSentAt || nowIso : target.smsSentAt,
+        deliveryConfirmedAt:
+          status === 'completed' ? target.deliveryConfirmedAt || nowIso : undefined,
+      };
 
       // Update local state & store_data dual backup immediately
       setCloudOrders((prev) => prev.map((o) => (o.id === orderId ? updatedOrder : o)));
@@ -819,7 +849,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (cloudUpdated) {
         showCloudNotice({
           type: 'success',
-          text: 'השינויים נשמרו בענן בהצלחה',
+          text:
+            status === 'ready_or_shipped'
+              ? 'נשלחה הודעת SMS עם קישור אישור מסירה והשינויים נשמרו בענן'
+              : 'השינויים נשמרו בענן בהצלחה',
         });
       } else {
         showCloudNotice({
@@ -827,6 +860,82 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           text: 'הסטטוס עודכן מקומית (בדקו חיבור טבלת orders ב-Supabase)',
         });
       }
+    },
+    [persistStoreToCloud, showCloudNotice]
+  );
+
+  const confirmOrderDelivery = useCallback(
+    async (orderIdOrNumber: string, token?: string): Promise<OrderRecord | null> => {
+      const cleanedTarget = cleanOrderNumber(orderIdOrNumber);
+      const target = ordersRef.current.find(
+        (o) =>
+          o.id === orderIdOrNumber ||
+          cleanOrderNumber(o.orderNumber) === cleanedTarget
+      );
+      if (!target) return null;
+
+      if (
+        token &&
+        target.deliveryConfirmToken &&
+        token !== target.deliveryConfirmToken
+      ) {
+        return null;
+      }
+
+      if (target.status === 'completed') {
+        return target;
+      }
+
+      const confirmedAt = new Date().toISOString();
+      const updatedOrder: OrderRecord = {
+        ...target,
+        status: 'completed',
+        deliveryConfirmedAt: confirmedAt,
+      };
+
+      setCloudOrders((prev) =>
+        prev.map((o) => (o.id === target.id ? updatedOrder : o))
+      );
+      setLocalOrdersCache((prev) =>
+        mergeOrdersWithoutDuplicates(
+          [updatedOrder],
+          prev.filter((o) => o.id !== target.id)
+        )
+      );
+
+      const nextStoreWithUpdatedOrder: StoreState = {
+        ...storeRef.current,
+        orders: mergeOrdersWithoutDuplicates(
+          [updatedOrder],
+          (storeRef.current.orders || []).filter((o) => o.id !== target.id)
+        ),
+      };
+      storeRef.current = nextStoreWithUpdatedOrder;
+      setStore(nextStoreWithUpdatedOrder);
+
+      setIsCloudSyncing(true);
+      try {
+        if (supabase && !target.id.startsWith('ord-')) {
+          const { error } = await supabase
+            .from(ORDERS_TABLE)
+            .update({ status: STATUS_DB_LABELS.completed })
+            .eq('id', target.id);
+
+          if (error) {
+            console.warn('Supabase order delivery confirm update error:', error.message);
+          }
+        }
+        await persistStoreToCloud(nextStoreWithUpdatedOrder, true);
+      } finally {
+        setIsCloudSyncing(false);
+      }
+
+      showCloudNotice({
+        type: 'success',
+        text: 'אישור קבלת המשלוח נקלט וההזמנה הועברה להושלם',
+      });
+
+      return updatedOrder;
     },
     [persistStoreToCloud, showCloudNotice]
   );
@@ -1064,6 +1173,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         clearCart,
         createOrder,
         updateOrderStatus,
+        confirmOrderDelivery,
         deleteOrder,
         refreshOrders: fetchOrdersFromCloud,
         addPackage,

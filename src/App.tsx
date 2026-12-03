@@ -7,10 +7,15 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { HomeCatalog } from './components/HomeCatalog';
 import { CustomBuilder } from './components/CustomBuilder';
 import { CartCheckout } from './components/CartCheckout';
-import { CustomerPersonalArea } from './components/CustomerPersonalArea';
+import { CustomerPersonalArea, PersonalOrdersSection } from './components/CustomerPersonalArea';
 import { CustomerAuthModal } from './components/CustomerAuthModal';
+import {
+  DeliveryConfirmModal,
+  DeliveryConfirmTarget,
+} from './components/DeliveryConfirmModal';
 import { AdminPanel } from './components/AdminPanel';
 import { buildWhatsappUrl } from './utils/formatters';
+import { OrderRecord } from './types/store';
 
 function isSecretAdminRoute(): boolean {
   if (typeof window === 'undefined') return false;
@@ -19,17 +24,44 @@ function isSecretAdminRoute(): boolean {
   return params.get('admin') === 'atara2026' || path === '/admin-portal';
 }
 
+function getConfirmDeliveryFromUrl(): DeliveryConfirmTarget | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const confirmOrder = params.get('confirmDelivery');
+  if (!confirmOrder || !confirmOrder.trim()) return null;
+  const token = params.get('token')?.trim() || undefined;
+  return {
+    orderIdOrNumber: confirmOrder.trim(),
+    token,
+  };
+}
+
 const StorefrontShell: React.FC = () => {
   const { store, cartCount } = useStore();
   const { lang, t } = usePreferences();
   const [initialAdminRoute] = useState<boolean>(() => isSecretAdminRoute());
-  const [showSplash, setShowSplash] = useState<boolean>(() => !initialAdminRoute);
+  const [deliveryConfirmTarget, setDeliveryConfirmTarget] =
+    useState<DeliveryConfirmTarget | null>(() => getConfirmDeliveryFromUrl());
+  const [showSplash, setShowSplash] = useState<boolean>(
+    () => !initialAdminRoute && !getConfirmDeliveryFromUrl()
+  );
   const [activeView, setActiveView] = useState<ActiveView>(() =>
     initialAdminRoute ? 'admin' : 'home'
+  );
+  const [personalSection, setPersonalSection] =
+    useState<PersonalOrdersSection>('active');
+  const [recentlyCompletedOrderId, setRecentlyCompletedOrderId] = useState<string | null>(
+    null
   );
 
   useEffect(() => {
     const handlePopState = () => {
+      const smsTarget = getConfirmDeliveryFromUrl();
+      if (smsTarget) {
+        setDeliveryConfirmTarget(smsTarget);
+        setShowSplash(false);
+      }
+
       if (isSecretAdminRoute()) {
         setActiveView('admin');
         setShowSplash(false);
@@ -42,11 +74,40 @@ const StorefrontShell: React.FC = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const clearConfirmDeliveryParams = () => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('confirmDelivery') || params.has('token')) {
+      params.delete('confirmDelivery');
+      params.delete('token');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  };
+
   const navigate = (view: ActiveView) => {
     if (view !== 'admin' && isSecretAdminRoute()) {
       window.history.replaceState({}, '', '/');
     }
+    if (view !== 'account') {
+      setRecentlyCompletedOrderId(null);
+    }
     setActiveView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCloseDeliveryConfirm = () => {
+    setDeliveryConfirmTarget(null);
+    clearConfirmDeliveryParams();
+  };
+
+  const handleDeliveryConfirmedNavigate = (confirmedOrder: OrderRecord) => {
+    setDeliveryConfirmTarget(null);
+    clearConfirmDeliveryParams();
+    setRecentlyCompletedOrderId(confirmedOrder.id);
+    setPersonalSection('completed');
+    setActiveView('account');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -93,19 +154,41 @@ const StorefrontShell: React.FC = () => {
           <CartCheckout
             onBackToCatalog={() => navigate('home')}
             onGoToBuilder={() => navigate('builder')}
-            onGoToAccount={() => navigate('account')}
+            onGoToAccount={() => {
+              setPersonalSection('active');
+              navigate('account');
+            }}
           />
         )}
         {activeView === 'account' && (
-          <CustomerPersonalArea onGoToCatalog={() => navigate('home')} />
+          <CustomerPersonalArea
+            onGoToCatalog={() => navigate('home')}
+            ordersSection={personalSection}
+            onChangeOrdersSection={(sec) => {
+              setPersonalSection(sec);
+              if (sec === 'active') setRecentlyCompletedOrderId(null);
+            }}
+            recentlyCompletedOrderId={recentlyCompletedOrderId}
+            onOpenSmsConfirm={(target) => setDeliveryConfirmTarget(target)}
+          />
         )}
         {activeView === 'admin' && (
-          <AdminPanel onExitAdmin={() => navigate('home')} />
+          <AdminPanel
+            onExitAdmin={() => navigate('home')}
+            onOpenSmsConfirm={(target) => setDeliveryConfirmTarget(target)}
+          />
         )}
       </main>
 
       {/* Customer SMS Login Modal */}
       <CustomerAuthModal />
+
+      {/* Customer SMS Delivery Confirmation Link Modal */}
+      <DeliveryConfirmModal
+        target={deliveryConfirmTarget}
+        onClose={handleCloseDeliveryConfirm}
+        onConfirmedGoToCompletedArchive={handleDeliveryConfirmedNavigate}
+      />
 
       {/* Clean Boutique Footer (Zero Admin Entry, Zero Phone Text) */}
       <footer className="bg-[#F8EFEA] dark:bg-[#2D0C10] border-t border-[#D4AF37]/30 py-7 pb-24 md:pb-8 mt-auto transition-colors">

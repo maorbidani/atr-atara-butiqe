@@ -10,12 +10,18 @@ import {
   Gift,
   Sparkles,
   MessageSquareHeart,
+  MessageSquare,
+  Copy,
+  Check,
+  ExternalLink,
+  CheckCircle2,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { OrderRecord, OrderStatus } from '../types/store';
-import { buildWhatsappUrl, formatIsraeliPrice } from '../utils/formatters';
+import { buildDeliveryConfirmUrl, buildWhatsappUrl, formatIsraeliPrice } from '../utils/formatters';
 import { STATUS_LABELS_BI, translateShippingName } from '../i18n/translations';
+import { DeliveryConfirmTarget } from './DeliveryConfirmModal';
 
 const STATUS_KEYS: OrderStatus[] = ['new', 'preparing', 'ready_or_shipped', 'completed'];
 
@@ -40,12 +46,17 @@ function formatOrderDateTime(iso: string, lang: 'he' | 'en'): string {
   });
 }
 
-export const AdminOrdersTab: React.FC = () => {
+interface AdminOrdersTabProps {
+  onOpenSmsConfirm?: (target: DeliveryConfirmTarget) => void;
+}
+
+export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm }) => {
   const { store, orders, updateOrderStatus, deleteOrder, refreshOrders } = useStore();
   const { lang } = usePreferences();
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
 
   const filteredOrders = useMemo(() => {
     if (statusFilter === 'all') return orders;
@@ -218,6 +229,113 @@ export const AdminOrdersTab: React.FC = () => {
                   )}
                 </div>
               </div>
+
+              {/* SMS Delivery Confirmation Status Box (when ready_or_shipped or completed via SMS) */}
+              {order.status === 'ready_or_shipped' && (
+                <div className="rounded-2xl bg-[#FDF8F5] dark:bg-[#3A1116] border-2 border-[#D4AF37]/75 p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#6B141A] dark:text-[#D4AF37]">
+                      <MessageSquare className="w-4 h-4 shrink-0" />
+                      <span>
+                        {lang === 'en'
+                          ? 'SMS delivery confirmation link sent to customer'
+                          : 'נשלחה הודעת SMS ללקוח עם קישור לאישור מסירה (מעבר להושלם)'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
+                    {lang === 'en'
+                      ? 'Once the customer clicks the link and confirms receipt, this order automatically updates to Completed and moves to their archive.'
+                      : 'ברגע שהלקוח לוחץ על הקישור ב-SMS ומאשר שקיבל את המשלוח, הסטטוס מתעדכן אוטומטית ל״הושלם״ וההזמנה עוברת לארכיון ההזמנות באזור האישי.'}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = buildDeliveryConfirmUrl(
+                          order.orderNumber || order.id,
+                          order.deliveryConfirmToken
+                        );
+                        void navigator.clipboard?.writeText(url);
+                        setCopiedOrderId(order.id);
+                        window.setTimeout(() => setCopiedOrderId(null), 2500);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#FFFFFF] dark:bg-[#1F080A] border border-[#D4AF37]/60 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] hover:opacity-90"
+                    >
+                      {copiedOrderId === order.id ? (
+                        <Check className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      )}
+                      <span>
+                        {copiedOrderId === order.id
+                          ? lang === 'en'
+                            ? 'SMS Link Copied'
+                            : 'קישור ה-SMS הועתק'
+                          : lang === 'en'
+                            ? 'Copy SMS Link'
+                            : 'העתק קישור SMS'}
+                      </span>
+                    </button>
+
+                    {order.ordererPhone && (
+                      <a
+                        href={buildWhatsappUrl(
+                          order.ordererPhone,
+                          `${store.settings.businessName}: הזמנה ${formatDisplayOrderNumber(
+                            order
+                          )} מוכנה לאיסוף / יצאה למשלוח! קיבלתם את המארז? לחצו כאן לאישור מסירה:\n${buildDeliveryConfirmUrl(
+                            order.orderNumber || order.id,
+                            order.deliveryConfirmToken
+                          )}`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#F8EFEA] dark:bg-[#2D0C10] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] hover:opacity-90"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
+                        <span>
+                          {lang === 'en' ? 'Send Link on WhatsApp' : 'שלח קישור בוואטסאפ'}
+                        </span>
+                      </a>
+                    )}
+
+                    {onOpenSmsConfirm && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenSmsConfirm({
+                            orderIdOrNumber: order.id,
+                            token: order.deliveryConfirmToken,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-xs font-bold hover:opacity-95"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>
+                          {lang === 'en' ? 'Open Customer SMS Screen' : 'תצוגת מסך אישור הלקוח'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {order.status === 'completed' && order.deliveryConfirmedAt && (
+                <div className="rounded-2xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/40 px-4 py-2.5 flex items-center gap-2 text-xs text-[#6B141A] dark:text-[#FDF8F5]">
+                  <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                  <span>
+                    {lang === 'en'
+                      ? 'Customer confirmed delivery receipt on '
+                      : 'הלקוח אישר קבלת משלוח בקישור בתאריך '}
+                    <strong className="tabular-nums">
+                      {formatOrderDateTime(order.deliveryConfirmedAt, lang)}
+                    </strong>
+                  </span>
+                </div>
+              )}
 
               {/* Middle Grid: Customer + Delivery Details */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

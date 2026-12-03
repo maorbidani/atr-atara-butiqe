@@ -112,4 +112,7 @@ export interface OrderRecord {
   items: CartItem[];
   subtotal?: number;
   total: number;
+  deliveryConfirmToken?: string;
+  smsSentAt?: string;
+  deliveryConfirmedAt?: string;
 }

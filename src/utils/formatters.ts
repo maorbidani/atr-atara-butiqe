@@ -28,3 +28,17 @@ export function readFileAsDataUrl(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+export function buildDeliveryConfirmUrl(orderNumber: string, token?: string): string {
+  const cleanNum = String(orderNumber || '').replace(/^#?AT-/i, '').trim();
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://atara-boutique.app';
+  const params = new URLSearchParams();
+  params.set('confirmDelivery', cleanNum);
+  if (token) {
+    params.set('token', token);
+  }
+  return `${origin}/?${params.toString()}`;
+}
