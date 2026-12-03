@@ -13,6 +13,7 @@ import {
   X,
   RotateCcw,
   ArrowRight,
+  Cloud,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { CATEGORIES, PHOTO_ASSETS } from '../data/initialStoreData';
@@ -36,6 +37,8 @@ type AdminTab = 'packages' | 'builder' | 'shipping' | 'settings';
 export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
   const {
     store,
+    isCloudSyncing,
+    cloudNotice,
     addPackage,
     updatePackage,
     deletePackage,
@@ -263,11 +266,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          {savedNotice && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8EFEA] border border-[#D4AF37] text-xs font-semibold text-[#6B141A]">
+        <div className="flex items-center flex-wrap gap-3">
+          {isCloudSyncing && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-xs font-medium text-[#8D3A40]">
+              <Cloud className="w-3.5 h-3.5 text-[#D4AF37]" />
+              שומר בענן...
+            </span>
+          )}
+          {(cloudNotice || savedNotice) && (
+            <span
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-semibold ${
+                cloudNotice?.type === 'error'
+                  ? 'bg-[#FDF8F5] border-[#C81E2B]/50 text-[#6B141A]'
+                  : 'bg-[#F8EFEA] border-[#D4AF37] text-[#6B141A]'
+              }`}
+            >
               <Check className="w-3.5 h-3.5 text-[#D4AF37]" />
-              {savedNotice}
+              {cloudNotice ? cloudNotice.text : savedNotice}
             </span>
           )}
           <button
@@ -280,6 +295,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           </button>
         </div>
       </div>
+
+      {/* Floating Cloud Save Confirmation Toast (Visible anywhere on scroll) */}
+      {cloudNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-5 left-5 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-2xl border shadow-[0_14px_34px_-10px_rgba(107,20,26,0.28)] text-xs sm:text-sm font-semibold ${
+            cloudNotice.type === 'error'
+              ? 'bg-[#FFFFFF] border-[#C81E2B]/60 text-[#6B141A]'
+              : 'bg-[#6B141A] border-[#D4AF37] text-[#FDF8F5]'
+          }`}
+        >
+          <Cloud className="w-4 h-4 text-[#D4AF37] shrink-0" />
+          <span>{cloudNotice.text}</span>
+        </div>
+      )}
 
       {/* Admin Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
