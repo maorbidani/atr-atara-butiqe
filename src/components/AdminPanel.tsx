@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Lock,
   Package,
@@ -41,6 +41,16 @@ interface AdminPanelProps {
 type PrimaryAdminTab = 'orders' | 'store';
 type AdminTab = 'packages' | 'builder' | 'shipping' | 'settings';
 
+const ADMIN_UNLOCK_KEY = 'atara_admin_unlocked_v1';
+
+function computeAdminDigest(password: string): string {
+  let hash = 5381;
+  for (let i = 0; i < password.length; i++) {
+    hash = (hash * 33) ^ password.charCodeAt(i);
+  }
+  return `atara-${(hash >>> 0).toString(36)}`;
+}
+
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   onExitAdmin,
   onOpenSmsConfirm,
@@ -64,7 +74,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   } = useStore();
   const { lang } = usePreferences();
 
-  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
+    try {
+      const savedDigest = localStorage.getItem(ADMIN_UNLOCK_KEY);
+      if (!savedDigest) return false;
+      return savedDigest === computeAdminDigest(store.settings.adminPassword || '1234');
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const savedDigest = localStorage.getItem(ADMIN_UNLOCK_KEY);
+      const expected = computeAdminDigest(store.settings.adminPassword || '1234');
+      if (savedDigest && savedDigest === expected && !isUnlocked) {
+        setIsUnlocked(true);
+      } else if (savedDigest && savedDigest !== expected && isUnlocked) {
+        setIsUnlocked(false);
+      }
+    } catch {
+      // ignore
+    }
+  }, [store.settings.adminPassword, isUnlocked]);
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [mainTab, setMainTab] = useState<PrimaryAdminTab>('orders');
@@ -96,12 +128,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const handleUnlock = (e: React.FormEvent) => {
     e.preventDefault();
-    if (passwordInput.trim() === store.settings.adminPassword) {
+    const trimmed = passwordInput.trim();
+    if (trimmed === store.settings.adminPassword) {
+      try {
+        localStorage.setItem(ADMIN_UNLOCK_KEY, computeAdminDigest(trimmed));
+      } catch {
+        // ignore storage errors
+      }
       setIsUnlocked(true);
+      setPasswordInput('');
       setAuthError('');
     } else {
       setAuthError('סיסמה שגויה. נסו שוב (ברירת מחדל: 1234)');
     }
+  };
+
+  const handleLockAdmin = () => {
+    try {
+      localStorage.removeItem(ADMIN_UNLOCK_KEY);
+    } catch {
+      // ignore
+    }
+    setIsUnlocked(false);
+    setPasswordInput('');
   };
 
   const handleImageUpload = async (
@@ -257,14 +306,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
+    const nextPassword = adminPassDraft.trim() || '1234';
     updateSettings({
       logoUrl: logoUrlDraft.trim() || PHOTO_ASSETS.logo,
       heroBannerUrl: '',
       whatsappNumber: whatsappDraft.trim() || '058-7151809',
       businessName: businessNameDraft.trim() || 'עטרה בוטיק',
       tagline: taglineDraft.trim() || 'מארזים שמרגשים באמת',
-      adminPassword: adminPassDraft.trim() || '1234',
+      adminPassword: nextPassword,
     });
+    try {
+      localStorage.setItem(ADMIN_UNLOCK_KEY, computeAdminDigest(nextPassword));
+    } catch {
+      // ignore
+    }
     showNotice('הגדרות הבוטיק נשמרו בהצלחה');
   };
 
@@ -302,6 +357,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               {cloudNotice ? cloudNotice.text : savedNotice}
             </span>
           )}
+          <button
+            type="button"
+            onClick={handleLockAdmin}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#2D0C10] border border-[#D4AF37]/50 text-[#6B141A] dark:text-[#FDF8F5] text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+          >
+            <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span>{lang === 'en' ? 'Lock Admin' : 'נעילת ניהול'}</span>
+          </button>
+
           <button
             type="button"
             onClick={onExitAdmin}
