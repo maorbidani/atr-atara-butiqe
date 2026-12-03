@@ -44,10 +44,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#FDF8F5] transition-opacity duration-500 ease-out overflow-hidden ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#FDF8F5] dark:bg-[#1F080A] transition-opacity duration-500 ease-out overflow-hidden ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      aria-label="מסך פתיחה עטרה בוטיק"
+      aria-label="Atara Boutique Splash"
     >
       {/* Golden Bokeh Light Effects */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
@@ -78,7 +78,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <LogoMark logoUrl={logoUrl} businessName={businessName} size="lg" />
         </div>
 
-        <p className="mt-7 font-serif-luxury text-xl sm:text-2xl text-[#6B141A] tracking-wide">
+        <p className="mt-7 font-serif-luxury text-xl sm:text-2xl text-[#6B141A] dark:text-[#FDF8F5] tracking-wide">
           {tagline}
         </p>
 

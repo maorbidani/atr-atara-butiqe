@@ -113,17 +113,93 @@ function cleanOrderNumber(raw: unknown): string {
   return str.replace(/^#?AT-/i, '').replace(/^#/, '');
 }
 
+function normalizeSingleCartItem(rawItem: unknown, idx: number): CartItem | null {
+  let obj: unknown = rawItem;
+  if (typeof obj === 'string') {
+    try {
+      obj = JSON.parse(obj);
+    } catch {
+      return null;
+    }
+  }
+  if (!obj || typeof obj !== 'object') return null;
+  const r = obj as Record<string, unknown>;
+
+  const rawDetails = (r.customDetails ?? r.custom_details) as Record<string, unknown> | undefined;
+  const hasFlatCustom =
+    Boolean(r.boxName ?? r.box_name ?? r.balloonText ?? r.balloon_text ?? r.addons);
+
+  const detailsObj = rawDetails || (hasFlatCustom ? r : undefined);
+  const rawKind = r.kind ?? (detailsObj ? 'custom' : 'ready');
+  const kind: 'ready' | 'custom' = rawKind === 'custom' || Boolean(detailsObj) ? 'custom' : 'ready';
+
+  let customDetails: CartItem['customDetails'];
+  if (detailsObj && typeof detailsObj === 'object') {
+    const rawAddons = Array.isArray(detailsObj.addons) ? detailsObj.addons : [];
+    const addons = rawAddons
+      .map((a, aIdx) => {
+        if (typeof a === 'string') {
+          return { id: `addon-${aIdx}`, name: a, price: 0 };
+        }
+        if (a && typeof a === 'object') {
+          const ao = a as Record<string, unknown>;
+          return {
+            id: String(ao.id ?? `addon-${aIdx}`),
+            name: String(ao.name ?? ao.title ?? ''),
+            price: Number(ao.price ?? 0),
+          };
+        }
+        return null;
+      })
+      .filter((x): x is { id: string; name: string; price: number } => Boolean(x && x.name));
+
+    customDetails = {
+      boxId: String(detailsObj.boxId ?? detailsObj.box_id ?? ''),
+      boxName: String(detailsObj.boxName ?? detailsObj.box_name ?? ''),
+      boxPrice: Number(detailsObj.boxPrice ?? detailsObj.box_price ?? 0),
+      balloonId: String(detailsObj.balloonId ?? detailsObj.balloon_id ?? ''),
+      balloonName: String(detailsObj.balloonName ?? detailsObj.balloon_name ?? ''),
+      balloonPrice: Number(detailsObj.balloonPrice ?? detailsObj.balloon_price ?? 0),
+      balloonText: String(detailsObj.balloonText ?? detailsObj.balloon_text ?? ''),
+      addons,
+      greetingCard: String(detailsObj.greetingCard ?? detailsObj.greeting_card ?? ''),
+    };
+  }
+
+  const title = String(r.title ?? r.name ?? (kind === 'custom' ? 'מארז בהרכבה אישית' : 'מארז מתנה'));
+  const unitPrice = Number(r.unitPrice ?? r.unit_price ?? r.price ?? 0);
+  const quantity = Math.max(1, Number(r.quantity ?? 1) || 1);
+
+  return {
+    cartItemId: String(r.cartItemId ?? r.cart_item_id ?? r.id ?? `item-${idx}`),
+    kind,
+    title,
+    unitPrice,
+    quantity,
+    image: String(r.image ?? ''),
+    readyPackageId:
+      typeof (r.readyPackageId ?? r.ready_package_id) === 'string'
+        ? String(r.readyPackageId ?? r.ready_package_id)
+        : undefined,
+    customDetails,
+  };
+}
+
 function parseItemsArray(raw: unknown): CartItem[] {
-  if (Array.isArray(raw)) return raw as CartItem[];
-  if (typeof raw === 'string') {
+  let arr: unknown[] = [];
+  if (Array.isArray(raw)) {
+    arr = raw;
+  } else if (typeof raw === 'string') {
     try {
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+      if (Array.isArray(parsed)) arr = parsed;
     } catch {
       return [];
     }
   }
-  return [];
+  return arr
+    .map((item, idx) => normalizeSingleCartItem(item, idx))
+    .filter((item): item is CartItem => Boolean(item));
 }
 
 function extractOrderRecord(row: unknown): OrderRecord | null {
@@ -173,6 +249,10 @@ function extractOrderRecord(row: unknown): OrderRecord | null {
         record.ordererPhone ??
         ''
     ),
+    customerEmail:
+      String(
+        record.customer_email ?? nested.customerEmail ?? record.customerEmail ?? ''
+      ).trim() || undefined,
     recipientName:
       String(
         record.recipient_name ??
@@ -212,6 +292,10 @@ function extractOrderRecord(row: unknown): OrderRecord | null {
           nested.address ??
           record.address ??
           ''
+      ).trim() || undefined,
+    postalCode:
+      String(
+        record.postal_code ?? nested.postalCode ?? record.postalCode ?? ''
       ).trim() || undefined,
     buildingDetails:
       String(
@@ -279,10 +363,16 @@ function mergeOrdersWithoutDuplicates(
       byKey.set(key, {
         ...existing,
         ...normalized,
+        customerEmail: normalized.customerEmail || existing.customerEmail,
+        postalCode: normalized.postalCode || existing.postalCode,
         shippingDaysText: normalized.shippingDaysText || existing.shippingDaysText,
         shippingPrice: normalized.shippingPrice ?? existing.shippingPrice,
         paymentMethod: normalized.paymentMethod || existing.paymentMethod,
         subtotal: normalized.subtotal ?? existing.subtotal,
+        items:
+          normalized.items && normalized.items.length > 0
+            ? normalized.items
+            : existing.items,
       });
     } else {
       byKey.set(key, normalized);
@@ -631,10 +721,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             if (extracted) {
               createdRecord = {
                 ...extracted,
+                customerEmail: payload.customerEmail,
+                postalCode: payload.postalCode,
                 shippingDaysText: payload.shippingDaysText,
                 shippingPrice: payload.shippingPrice,
                 paymentMethod: payload.paymentMethod,
                 subtotal: payload.subtotal,
+                items:
+                  extracted.items && extracted.items.length > 0
+                    ? extracted.items
+                    : payload.items,
               };
             }
           }

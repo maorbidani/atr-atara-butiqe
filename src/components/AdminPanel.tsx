@@ -18,6 +18,7 @@ import {
   Store,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { AdminOrdersTab } from './AdminOrdersTab';
 import { CATEGORIES, PHOTO_ASSETS } from '../data/initialStoreData';
 import {
@@ -56,6 +57,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
     updateSettings,
     resetStoreToDefaults,
   } = useStore();
+  const { lang } = usePreferences();
 
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
@@ -113,50 +115,52 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
   if (!isUnlocked) {
     return (
       <div className="max-w-md mx-auto px-4 pt-12 pb-24">
-        <div className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/50 p-6 sm:p-8 shadow-[0_18px_46px_-14px_rgba(107,20,26,0.16)] text-center">
-          <div className="w-14 h-14 rounded-full bg-[#F8EFEA] border border-[#D4AF37] flex items-center justify-center mx-auto text-[#6B141A]">
+        <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/50 p-6 sm:p-8 shadow-[0_18px_46px_-14px_rgba(107,20,26,0.16)] text-center">
+          <div className="w-14 h-14 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37] flex items-center justify-center mx-auto text-[#6B141A]">
             <Lock className="w-6 h-6 text-[#D4AF37]" />
           </div>
-          <h1 className="mt-4 font-serif-luxury text-2xl font-bold text-[#6B141A]">
-            כניסה למערכת הניהול
+          <h1 className="mt-4 font-serif-luxury text-2xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+            {lang === 'en' ? 'Admin Portal Sign In' : 'כניסה למערכת הניהול'}
           </h1>
-          <p className="mt-1.5 text-xs sm:text-sm text-[#8D3A40]">
-            הזינו סיסמת מנהל לניהול קטלוג, רכיבי הרכבה, משלוחים ולוגו
+          <p className="mt-1.5 text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7]">
+            {lang === 'en'
+              ? 'Enter admin password to manage orders, catalog, builder, and shipping'
+              : 'הזינו סיסמת מנהל לניהול הזמנות, קטלוג, רכיבי הרכבה ומשלוחים'}
           </p>
 
-          <form onSubmit={handleUnlock} className="mt-6 space-y-4 text-right">
+          <form onSubmit={handleUnlock} className="mt-6 space-y-4 text-start">
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                סיסמת ניהול
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'Admin Password' : 'סיסמת ניהול'}
               </label>
               <input
                 type="password"
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="הזינו סיסמה (ברירת מחדל: 1234)"
-                className="w-full px-4 py-3 min-h-[46px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A] focus:outline-none focus:border-[#6B141A]"
+                placeholder={lang === 'en' ? 'Enter password (default: 1234)' : 'הזינו סיסמה (ברירת מחדל: 1234)'}
+                className="w-full px-4 py-3 min-h-[46px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] focus:outline-none focus:border-[#D4AF37]"
               />
             </div>
 
             {authError && (
-              <p className="text-xs font-semibold text-[#6B141A] bg-[#F8EFEA] border border-[#E8A5B0] rounded-xl p-2.5">
+              <p className="text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#E8A5B0] dark:border-[#D4AF37]/50 rounded-xl p-2.5">
                 {authError}
               </p>
             )}
 
             <button
               type="submit"
-              className="w-full py-3.5 min-h-[48px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm font-semibold hover:bg-[#821B22] transition-colors"
+              className="w-full py-3.5 min-h-[48px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-sm font-semibold hover:opacity-95 transition-opacity"
             >
-              כניסה לניהול
+              {lang === 'en' ? 'Unlock Admin' : 'כניסה לניהול'}
             </button>
 
             <button
               type="button"
               onClick={onExitAdmin}
-              className="w-full py-3 min-h-[44px] rounded-2xl bg-[#F8EFEA] text-[#6B141A] text-xs font-medium hover:bg-[#F2E2DA] transition-colors"
+              className="w-full py-3 min-h-[44px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-xs font-medium hover:opacity-90 transition-opacity"
             >
-              חזרה לחנות
+              {lang === 'en' ? 'Back to Storefront' : 'חזרה לחנות'}
             </button>
           </form>
         </div>
@@ -264,27 +268,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A]">
-            ניהול חנות · {store.settings.businessName}
+          <h1 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+            {lang === 'en' ? 'Store Admin' : 'ניהול חנות'} · {store.settings.businessName}
           </h1>
-          <p className="text-xs sm:text-sm text-[#8D3A40] mt-0.5">
-            כל שינוי נשמר מיידית ומתעדכן בזמן אמת בחנות הלקוחות
+          <p className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">
+            {lang === 'en'
+              ? 'Changes sync immediately in real time across the storefront'
+              : 'כל שינוי נשמר מיידית ומתעדכן בזמן אמת בחנות הלקוחות'}
           </p>
         </div>
 
         <div className="flex items-center flex-wrap gap-3">
           {isCloudSyncing && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-xs font-medium text-[#8D3A40]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FDF8F5] dark:bg-[#2D0C10] border border-[#D4AF37]/50 text-xs font-medium text-[#8D3A40] dark:text-[#E8D5D7]">
               <Cloud className="w-3.5 h-3.5 text-[#D4AF37]" />
-              שומר בענן...
+              {lang === 'en' ? 'Saving to cloud...' : 'שומר בענן...'}
             </span>
           )}
           {(cloudNotice || savedNotice) && (
             <span
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-semibold ${
                 cloudNotice?.type === 'error'
-                  ? 'bg-[#FDF8F5] border-[#C81E2B]/50 text-[#6B141A]'
-                  : 'bg-[#F8EFEA] border-[#D4AF37] text-[#6B141A]'
+                  ? 'bg-[#FDF8F5] dark:bg-[#2D0C10] border-[#C81E2B]/50 text-[#6B141A] dark:text-[#FDF8F5]'
+                  : 'bg-[#F8EFEA] dark:bg-[#3A1116] border-[#D4AF37] text-[#6B141A] dark:text-[#FDF8F5]'
               }`}
             >
               <Check className="w-3.5 h-3.5 text-[#D4AF37]" />
@@ -294,23 +300,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           <button
             type="button"
             onClick={onExitAdmin}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] text-[#FDF8F5] text-xs sm:text-sm font-semibold hover:bg-[#821B22] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity whitespace-nowrap"
           >
-            <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
-            <span>צפייה בחנות</span>
+            <ArrowRight className="w-4 h-4 text-[#D4AF37] dark:text-[#1F080A]" />
+            <span>{lang === 'en' ? 'View Storefront' : 'צפייה בחנות'}</span>
           </button>
         </div>
       </div>
 
-      {/* Floating Cloud Save Confirmation Toast (Visible anywhere on scroll) */}
+      {/* Floating Cloud Save Confirmation Toast */}
       {cloudNotice && (
         <div
           role="status"
           aria-live="polite"
           className={`fixed bottom-5 left-5 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-2xl border shadow-[0_14px_34px_-10px_rgba(107,20,26,0.28)] text-xs sm:text-sm font-semibold ${
             cloudNotice.type === 'error'
-              ? 'bg-[#FFFFFF] border-[#C81E2B]/60 text-[#6B141A]'
-              : 'bg-[#6B141A] border-[#D4AF37] text-[#FDF8F5]'
+              ? 'bg-[#FFFFFF] dark:bg-[#2D0C10] border-[#C81E2B]/60 text-[#6B141A] dark:text-[#FDF8F5]'
+              : 'bg-[#6B141A] dark:bg-[#2D0C10] border-[#D4AF37] text-[#FDF8F5]'
           }`}
         >
           <Cloud className="w-4 h-4 text-[#D4AF37] shrink-0" />
@@ -318,26 +324,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
         </div>
       )}
 
-      {/* TWO PRIMARY ADMIN TABS: 1. הזמנות שבוצעו (Default) | 2. ניהול החנות */}
+      {/* TWO PRIMARY ADMIN TABS */}
       <div className="grid grid-cols-2 gap-3 mb-6">
         <button
           type="button"
           onClick={() => setMainTab('orders')}
           className={`flex items-center justify-center gap-2.5 py-3.5 px-4 min-h-[54px] rounded-2xl border-2 text-sm sm:text-base font-bold transition-all ${
             mainTab === 'orders'
-              ? 'bg-[#6B141A] text-[#FDF8F5] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(107,20,26,0.35)]'
-              : 'bg-[#FFFFFF] text-[#6B141A] border-[#D4AF37]/45 hover:bg-[#F8EFEA]'
+              ? 'bg-[#6B141A] dark:bg-[#3A1116] text-[#FDF8F5] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(107,20,26,0.35)]'
+              : 'bg-[#FFFFFF] dark:bg-[#2D0C10] text-[#6B141A] dark:text-[#FDF8F5] border-[#D4AF37]/45 hover:opacity-90'
           }`}
         >
           <ClipboardList
-            className={`w-5 h-5 ${mainTab === 'orders' ? 'text-[#D4AF37]' : 'text-[#8D3A40]'}`}
+            className={`w-5 h-5 ${mainTab === 'orders' ? 'text-[#D4AF37]' : 'text-[#8D3A40] dark:text-[#D4AF37]'}`}
           />
-          <span>הזמנות שבוצעו</span>
+          <span>{lang === 'en' ? 'Placed Orders' : 'הזמנות שבוצעו'}</span>
           <span
             className={`min-w-[24px] h-6 px-1.5 rounded-full text-xs font-bold inline-flex items-center justify-center tabular-nums border ${
               mainTab === 'orders'
-                ? 'bg-[#D4AF37] text-[#6B141A] border-[#FDF8F5]/40'
-                : 'bg-[#6B141A] text-[#FDF8F5] border-[#D4AF37]'
+                ? 'bg-[#D4AF37] text-[#1F080A] border-[#FDF8F5]/40'
+                : 'bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] border-[#D4AF37]'
             }`}
           >
             {newOrdersCount}
@@ -349,14 +355,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           onClick={() => setMainTab('store')}
           className={`flex items-center justify-center gap-2.5 py-3.5 px-4 min-h-[54px] rounded-2xl border-2 text-sm sm:text-base font-bold transition-all ${
             mainTab === 'store'
-              ? 'bg-[#6B141A] text-[#FDF8F5] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(107,20,26,0.35)]'
-              : 'bg-[#FFFFFF] text-[#6B141A] border-[#D4AF37]/45 hover:bg-[#F8EFEA]'
+              ? 'bg-[#6B141A] dark:bg-[#3A1116] text-[#FDF8F5] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(107,20,26,0.35)]'
+              : 'bg-[#FFFFFF] dark:bg-[#2D0C10] text-[#6B141A] dark:text-[#FDF8F5] border-[#D4AF37]/45 hover:opacity-90'
           }`}
         >
           <Store
-            className={`w-5 h-5 ${mainTab === 'store' ? 'text-[#D4AF37]' : 'text-[#8D3A40]'}`}
+            className={`w-5 h-5 ${mainTab === 'store' ? 'text-[#D4AF37]' : 'text-[#8D3A40] dark:text-[#D4AF37]'}`}
           />
-          <span>ניהול החנות</span>
+          <span>{lang === 'en' ? 'Store Management' : 'ניהול החנות'}</span>
         </button>
       </div>
 
@@ -385,11 +391,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-2xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 border ${
                     active
-                      ? 'bg-[#6B141A] text-[#FDF8F5] border-[#6B141A]'
-                      : 'bg-[#FFFFFF] text-[#6B141A] border-[#D4AF37]/40 hover:bg-[#F8EFEA]'
+                      ? 'bg-[#6B141A] dark:bg-[#3A1116] text-[#FDF8F5] border-[#6B141A] dark:border-[#D4AF37]'
+                      : 'bg-[#FFFFFF] dark:bg-[#2D0C10] text-[#6B141A] dark:text-[#FDF8F5] border-[#D4AF37]/40 hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${active ? 'text-[#D4AF37]' : 'text-[#8D3A40]'}`} />
+                  <Icon
+                    className={`w-4 h-4 ${active ? 'text-[#D4AF37]' : 'text-[#8D3A40] dark:text-[#D4AF37]'}`}
+                  />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -399,15 +407,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           {/* TAB 1: READY PACKAGES */}
           {activeTab === 'packages' && (
         <div className="space-y-5">
-          <div className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 overflow-x-auto pb-1 sm:pb-0">
               <button
                 type="button"
                 onClick={() => setPkgCategoryFilter('all')}
                 className={`px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-semibold whitespace-nowrap ${
                   pkgCategoryFilter === 'all'
-                    ? 'bg-[#6B141A] text-[#FDF8F5]'
-                    : 'bg-[#F8EFEA] text-[#6B141A]'
+                    ? 'bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10]'
+                    : 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]'
                 }`}
               >
                 הכל ({store.packages.length})
@@ -419,8 +427,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   onClick={() => setPkgCategoryFilter(cat.id)}
                   className={`px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-semibold whitespace-nowrap ${
                     pkgCategoryFilter === cat.id
-                      ? 'bg-[#6B141A] text-[#FDF8F5]'
-                      : 'bg-[#F8EFEA] text-[#6B141A]'
+                      ? 'bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10]'
+                      : 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]'
                   }`}
                 >
                   {cat.name}
@@ -440,9 +448,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   inStock: true,
                 })
               }
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] text-[#FDF8F5] text-xs sm:text-sm font-semibold hover:bg-[#821B22] whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-xs sm:text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90 whitespace-nowrap shrink-0"
             >
-              <Plus className="w-4 h-4 text-[#D4AF37]" />
+              <Plus className="w-4 h-4 text-[#D4AF37] dark:text-[#2D0C10]" />
               <span>הוספת מארז חדש</span>
             </button>
           </div>
@@ -454,18 +462,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
               return (
                 <div
                   key={pkg.id}
-                  className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/30 p-3.5 flex gap-3.5 items-start shadow-[0_8px_24px_-14px_rgba(107,20,26,0.1)]"
+                  className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-3.5 flex gap-3.5 items-start shadow-[0_8px_24px_-14px_rgba(107,20,26,0.1)]"
                 >
                   <img
                     src={pkg.image}
                     alt={pkg.name}
                     referrerPolicy="no-referrer"
-                    className="w-20 h-20 rounded-xl object-cover bg-[#F8EFEA] shrink-0"
+                    className="w-20 h-20 rounded-xl object-cover bg-[#F8EFEA] dark:bg-[#3A1116] shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="text-[11px] text-[#B68F20] font-semibold">{catName}</div>
-                    <h3 className="text-sm font-bold text-[#6B141A] truncate">{pkg.name}</h3>
-                    <div className="mt-1 text-sm font-bold text-[#6B141A] tabular-nums">
+                    <div className="text-[11px] text-[#B68F20] dark:text-[#D4AF37] font-semibold">{catName}</div>
+                    <h3 className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] truncate">{pkg.name}</h3>
+                    <div className="mt-1 text-sm font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
                       {formatIsraeliPrice(pkg.price)}
                     </div>
 
@@ -475,8 +483,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                         onClick={() => updatePackage({ ...pkg, inStock: !pkg.inStock })}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
                           pkg.inStock
-                            ? 'bg-[#FDF8F5] border-[#D4AF37] text-[#6B141A]'
-                            : 'bg-[#F8EFEA] border-[#E8A5B0] text-[#8D3A40]'
+                            ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#D4AF37] text-[#6B141A] dark:text-[#FDF8F5]'
+                            : 'bg-[#F8EFEA] dark:bg-[#1F080A] border-[#E8A5B0] dark:border-[#E8A5B0]/50 text-[#8D3A40] dark:text-[#E8A5B0]'
                         }`}
                       >
                         {pkg.inStock ? 'זמין במלאי' : 'אזל מהמלאי'}
@@ -487,7 +495,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                           type="button"
                           onClick={() => setEditingPkg(pkg)}
                           aria-label={`עריכת ${pkg.name}`}
-                          className="p-2 rounded-lg text-[#6B141A] hover:bg-[#F8EFEA]"
+                          className="p-2 rounded-lg text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -498,7 +506,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                             showNotice('המארז נמחק');
                           }}
                           aria-label={`מחיקת ${pkg.name}`}
-                          className="p-2 rounded-lg text-[#A46469] hover:text-[#6B141A] hover:bg-[#F8EFEA]"
+                          className="p-2 rounded-lg text-[#A46469] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -515,7 +523,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       {/* TAB 2: CUSTOM BUILDER COMPONENTS */}
       {activeTab === 'builder' && (
         <div className="space-y-5">
-          <div className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 overflow-x-auto">
               {(
                 [
@@ -531,8 +539,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   onClick={() => setBuilderTypeFilter(f.id)}
                   className={`px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold whitespace-nowrap ${
                     builderTypeFilter === f.id
-                      ? 'bg-[#6B141A] text-[#FDF8F5]'
-                      : 'bg-[#F8EFEA] text-[#6B141A]'
+                      ? 'bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10]'
+                      : 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]'
                   }`}
                 >
                   {f.label}
@@ -552,9 +560,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   layerPosition: 'front-right',
                 })
               }
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] text-[#FDF8F5] text-xs sm:text-sm font-semibold hover:bg-[#821B22] whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-xs sm:text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90 whitespace-nowrap shrink-0"
             >
-              <Plus className="w-4 h-4 text-[#D4AF37]" />
+              <Plus className="w-4 h-4 text-[#D4AF37] dark:text-[#2D0C10]" />
               <span>הוספת רכיב חדש</span>
             </button>
           </div>
@@ -566,9 +574,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
               return (
                 <div
                   key={comp.id}
-                  className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/30 p-4 flex gap-3.5 items-center"
+                  className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex gap-3.5 items-center"
                 >
-                  <div className="w-16 h-16 rounded-xl bg-[#F8EFEA] border border-[#D4AF37]/25 p-1.5 flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/25 p-1.5 flex items-center justify-center shrink-0">
                     <img
                       src={comp.image}
                       alt={comp.name}
@@ -577,9 +585,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[11px] font-semibold text-[#B68F20]">{typeLabel}</div>
-                    <h3 className="text-sm font-bold text-[#6B141A] truncate">{comp.name}</h3>
-                    <div className="text-sm font-bold text-[#6B141A] tabular-nums mt-0.5">
+                    <div className="text-[11px] font-semibold text-[#B68F20] dark:text-[#D4AF37]">{typeLabel}</div>
+                    <h3 className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] truncate">{comp.name}</h3>
+                    <div className="text-sm font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums mt-0.5">
                       {formatIsraeliPrice(comp.price)}
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2">
@@ -588,8 +596,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                         onClick={() => updateBuilderComponent({ ...comp, inStock: !comp.inStock })}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
                           comp.inStock
-                            ? 'bg-[#FDF8F5] border-[#D4AF37] text-[#6B141A]'
-                            : 'bg-[#F8EFEA] border-[#E8A5B0] text-[#8D3A40]'
+                            ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#D4AF37] text-[#6B141A] dark:text-[#FDF8F5]'
+                            : 'bg-[#F8EFEA] dark:bg-[#1F080A] border-[#E8A5B0] dark:border-[#E8A5B0]/50 text-[#8D3A40] dark:text-[#E8A5B0]'
                         }`}
                       >
                         {comp.inStock ? 'זמין במלאי' : 'אזל מהמלאי'}
@@ -600,7 +608,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                           type="button"
                           onClick={() => setEditingComp(comp)}
                           aria-label={`עריכת ${comp.name}`}
-                          className="p-2 rounded-lg text-[#6B141A] hover:bg-[#F8EFEA]"
+                          className="p-2 rounded-lg text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
@@ -611,7 +619,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                             showNotice('הרכיב הוסר');
                           }}
                           aria-label={`מחיקת ${comp.name}`}
-                          className="p-2 rounded-lg text-[#A46469] hover:text-[#6B141A] hover:bg-[#F8EFEA]"
+                          className="p-2 rounded-lg text-[#A46469] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -628,10 +636,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       {/* TAB 3: SHIPPING & DELIVERY TIMES */}
       {activeTab === 'shipping' && (
         <div className="space-y-5 max-w-3xl">
-          <div className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/30 p-4 flex items-center justify-between gap-3">
+          <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#6B141A]">ניהול אפשרויות משלוח וזמני אספקה</h2>
-              <p className="text-xs text-[#8D3A40]">
+              <h2 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">ניהול אפשרויות משלוח וזמני אספקה</h2>
+              <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
                 ניתן לערוך שמות, מחירים וזמני אספקה (למשל שינוי מ-3 ימים ל-5 ימים בעומס)
               </p>
             </div>
@@ -644,9 +652,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   deliveryDaysText: 'אספקה של עד 3 ימי עסקים',
                 })
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] text-[#FDF8F5] text-xs sm:text-sm font-semibold hover:bg-[#821B22] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-xs sm:text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90 whitespace-nowrap shrink-0"
             >
-              <Plus className="w-4 h-4 text-[#D4AF37]" />
+              <Plus className="w-4 h-4 text-[#D4AF37] dark:text-[#2D0C10]" />
               <span>הוספת משלוח</span>
             </button>
           </div>
@@ -655,15 +663,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
             {store.shippingOptions.map((opt) => (
               <div
                 key={opt.id}
-                className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div>
-                  <h3 className="text-base font-bold text-[#6B141A]">{opt.name}</h3>
-                  <p className="text-sm text-[#8D3A40] mt-0.5">{opt.deliveryDaysText}</p>
+                  <h3 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">{opt.name}</h3>
+                  <p className="text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">{opt.deliveryDaysText}</p>
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-4">
-                  <span className="text-base font-bold text-[#6B141A] tabular-nums">
+                  <span className="text-base font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
                     {opt.price === 0 ? 'ללא עלות' : formatIsraeliPrice(opt.price)}
                   </span>
                   <div className="flex items-center gap-1">
@@ -671,7 +679,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                       type="button"
                       onClick={() => setEditingShip(opt)}
                       aria-label={`עריכת ${opt.name}`}
-                      className="p-2 rounded-lg text-[#6B141A] hover:bg-[#F8EFEA]"
+                      className="p-2 rounded-lg text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
@@ -682,7 +690,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                         showNotice('אפשרות המשלוח נמחקה');
                       }}
                       aria-label={`מחיקת ${opt.name}`}
-                      className="p-2 rounded-lg text-[#A46469] hover:text-[#6B141A] hover:bg-[#F8EFEA]"
+                      className="p-2 rounded-lg text-[#A46469] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -698,18 +706,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       {activeTab === 'settings' && (
         <form
           onSubmit={handleSaveSettings}
-          className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/35 p-5 sm:p-8 max-w-2xl space-y-6"
+          className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/35 p-5 sm:p-8 max-w-2xl space-y-6"
         >
           {/* Logo Upload */}
-          <div className="flex flex-col sm:flex-row items-center gap-5 pb-5 border-b border-[#F8EFEA]">
+          <div className="flex flex-col sm:flex-row items-center gap-5 pb-5 border-b border-[#F8EFEA] dark:border-[#D4AF37]/25">
             <LogoMark logoUrl={logoUrlDraft} businessName={businessNameDraft} size="md" />
             <div className="flex-1 space-y-2 text-center sm:text-right">
-              <h2 className="text-base font-bold text-[#6B141A]">תמונת הלוגו העגולה</h2>
-              <p className="text-xs text-[#8D3A40]">
+              <h2 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">תמונת הלוגו העגולה</h2>
+              <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
                 מוצגת במסך הפתיחה ובפינה העליונה של סרגל הניווט
               </p>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#F8EFEA] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] cursor-pointer hover:bg-[#F2E2DA]">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] cursor-pointer hover:bg-[#F2E2DA] dark:hover:bg-[#49151B]">
                   <Upload className="w-3.5 h-3.5 text-[#D4AF37]" />
                   <span>העלאת קובץ לוגו</span>
                   <input
@@ -725,7 +733,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   <button
                     type="button"
                     onClick={() => setLogoUrlDraft(PHOTO_ASSETS.logo)}
-                    className="px-3 py-2 min-h-[38px] rounded-xl text-xs font-medium text-[#8D3A40] hover:bg-[#FDF8F5]"
+                    className="px-3 py-2 min-h-[38px] rounded-xl text-xs font-medium text-[#8D3A40] dark:text-[#E8D5D7] hover:bg-[#FDF8F5] dark:hover:bg-[#3A1116]"
                   >
                     שחזור לוגו ברירת מחדל
                   </button>
@@ -735,30 +743,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#6B141A] mb-1">
+            <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
               קישור לתמונת לוגו (או קובץ מועלה)
             </label>
             <input
               type="text"
               value={logoUrlDraft}
               onChange={(e) => setLogoUrlDraft(e.target.value)}
-              className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-xs text-[#6B141A]"
+              className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 text-xs text-[#6B141A] dark:text-[#FDF8F5]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">שם העסק</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">שם העסק</label>
               <input
                 type="text"
                 value={businessNameDraft}
                 onChange={(e) => setBusinessNameDraft(e.target.value)}
-                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
                 מספר וואטסאפ של העסק
               </label>
               <input
@@ -766,44 +774,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                 value={whatsappDraft}
                 onChange={(e) => setWhatsappDraft(e.target.value)}
                 placeholder="058-7151809"
-                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] tabular-nums"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 text-sm text-[#6B141A] dark:text-[#FDF8F5] tabular-nums"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">סלוגן מותג</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">סלוגן מותג</label>
               <input
                 type="text"
                 value={taglineDraft}
                 onChange={(e) => setTaglineDraft(e.target.value)}
-                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
                 סיסמת כניסה לניהול
               </label>
               <input
                 type="text"
                 value={adminPassDraft}
                 onChange={(e) => setAdminPassDraft(e.target.value)}
-                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#FDF8F5] border border-[#D4AF37]/30 p-3.5 text-xs text-[#8D3A40]">
-            גישה סודית לניהול: <span className="font-semibold text-[#6B141A]" dir="ltr">?admin=atara2026</span> או{' '}
-            <span className="font-semibold text-[#6B141A]" dir="ltr">/admin-portal</span>
+          <div className="rounded-2xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/30 p-3.5 text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
+            גישה סודית לניהול: <span className="font-semibold text-[#6B141A] dark:text-[#D4AF37]" dir="ltr">?admin=atara2026</span> או{' '}
+            <span className="font-semibold text-[#6B141A] dark:text-[#D4AF37]" dir="ltr">/admin-portal</span>
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm font-semibold hover:bg-[#821B22] transition-colors"
+              className="w-full sm:w-auto px-6 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90 transition-colors"
             >
               שמירת הגדרות
             </button>
@@ -819,7 +827,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                 setAdminPassDraft('1234');
                 showNotice('כל נתוני החנות שוחזרו לברירת המחדל');
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8D3A40] hover:text-[#6B141A] py-2"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8D3A40] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] py-2"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>איפוס נתוני חנות לברירת מחדל</span>
@@ -831,68 +839,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       {/* Modal: Add/Edit Ready Package */}
       {editingPkg && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#6B141A]/40 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#6B141A]/40 dark:bg-[#1F080A]/75 backdrop-blur-xs"
           onClick={() => setEditingPkg(null)}
         >
           <form
             onSubmit={handleSavePackage}
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#FFFFFF] w-full max-w-lg rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
+            className="bg-[#FFFFFF] dark:bg-[#2D0C10] w-full max-w-lg rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#6B141A]">
+              <h3 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                 {editingPkg.id ? 'עריכת מארז מוכן' : 'הוספת מארז חדש'}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingPkg(null)}
-                className="p-2 rounded-full hover:bg-[#F8EFEA] text-[#6B141A]"
+                className="p-2 rounded-full hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">שם המארז *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">שם המארז *</label>
               <input
                 type="text"
                 required
                 value={editingPkg.name || ''}
                 onChange={(e) => setEditingPkg({ ...editingPkg, name: e.target.value })}
-                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">תיאור קצר</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">תיאור קצר</label>
               <textarea
                 rows={2}
                 value={editingPkg.description || ''}
                 onChange={(e) => setEditingPkg({ ...editingPkg, description: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">מחיר (₪) *</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">מחיר (₪) *</label>
                 <input
                   type="number"
                   required
                   min={0}
                   value={editingPkg.price ?? 0}
                   onChange={(e) => setEditingPkg({ ...editingPkg, price: Number(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A] tabular-nums"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">קטגוריה</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">קטגוריה</label>
                 <select
                   value={editingPkg.categoryId || 'anniversary'}
                   onChange={(e) =>
                     setEditingPkg({ ...editingPkg, categoryId: e.target.value as CategoryId })
                   }
-                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A]"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -904,7 +912,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
                 תמונת המארז (קישור או העלאה מהמכשיר)
               </label>
               <div className="flex gap-2">
@@ -913,9 +921,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   value={editingPkg.image || ''}
                   onChange={(e) => setEditingPkg({ ...editingPkg, image: e.target.value })}
                   placeholder="https://..."
-                  className="flex-1 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-xs text-[#6B141A]"
+                  className="flex-1 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-xs text-[#6B141A] dark:text-[#FDF8F5]"
                 />
-                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F8EFEA] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] cursor-pointer whitespace-nowrap">
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] cursor-pointer whitespace-nowrap">
                   <Upload className="w-3.5 h-3.5" />
                   <span>העלאה</span>
                   <input
@@ -937,22 +945,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                 type="checkbox"
                 checked={editingPkg.inStock ?? true}
                 onChange={(e) => setEditingPkg({ ...editingPkg, inStock: e.target.checked })}
-                className="w-4 h-4 accent-[#6B141A]"
+                className="w-4 h-4 accent-[#6B141A] dark:accent-[#D4AF37]"
               />
-              <span className="text-sm font-medium text-[#6B141A]">המארז זמין במלאי</span>
+              <span className="text-sm font-medium text-[#6B141A] dark:text-[#FDF8F5]">המארז זמין במלאי</span>
             </label>
 
             <div className="pt-2 flex gap-2.5">
               <button
                 type="submit"
-                className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm font-semibold hover:bg-[#821B22]"
+                className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90"
               >
                 שמירה
               </button>
               <button
                 type="button"
                 onClick={() => setEditingPkg(null)}
-                className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] text-[#6B141A] text-sm font-medium"
+                className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-medium"
               >
                 ביטול
               </button>
@@ -964,41 +972,41 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       {/* Modal: Add/Edit Builder Component */}
       {editingComp && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#6B141A]/40 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#6B141A]/40 dark:bg-[#1F080A]/75 backdrop-blur-xs"
           onClick={() => setEditingComp(null)}
         >
           <form
             onSubmit={handleSaveComponent}
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#FFFFFF] w-full max-w-lg rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
+            className="bg-[#FFFFFF] dark:bg-[#2D0C10] w-full max-w-lg rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#6B141A]">
+              <h3 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                 {editingComp.id ? 'עריכת רכיב הרכבה' : 'הוספת רכיב להרכבה אישית'}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingComp(null)}
-                className="p-2 rounded-full hover:bg-[#F8EFEA] text-[#6B141A]"
+                className="p-2 rounded-full hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">שם הרכיב *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">שם הרכיב *</label>
               <input
                 type="text"
                 required
                 value={editingComp.name || ''}
                 onChange={(e) => setEditingComp({ ...editingComp, name: e.target.value })}
-                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">קטגוריית הרכבה</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">קטגוריית הרכבה</label>
                 <select
                   value={editingComp.type || 'addon'}
                   onChange={(e) =>
@@ -1007,7 +1015,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                       type: e.target.value as BuilderComponentType,
                     })
                   }
-                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A]"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
                 >
                   <option value="box">קופסה</option>
                   <option value="balloon">בלון</option>
@@ -1015,7 +1023,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">מחיר (₪) *</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">מחיר (₪) *</label>
                 <input
                   type="number"
                   required
@@ -1024,13 +1032,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   onChange={(e) =>
                     setEditingComp({ ...editingComp, price: Number(e.target.value) })
                   }
-                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A] tabular-nums"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] tabular-nums"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
                 תמונה ללא רקע לתצוגה המקדימה (קישור או העלאה)
               </label>
               <div className="flex gap-2">
@@ -1038,9 +1046,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   type="text"
                   value={editingComp.image || ''}
                   onChange={(e) => setEditingComp({ ...editingComp, image: e.target.value })}
-                  className="flex-1 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-xs text-[#6B141A]"
+                  className="flex-1 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-xs text-[#6B141A] dark:text-[#FDF8F5]"
                 />
-                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F8EFEA] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] cursor-pointer whitespace-nowrap">
+                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] cursor-pointer whitespace-nowrap">
                   <Upload className="w-3.5 h-3.5" />
                   <span>העלאה</span>
                   <input
@@ -1062,22 +1070,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                 type="checkbox"
                 checked={editingComp.inStock ?? true}
                 onChange={(e) => setEditingComp({ ...editingComp, inStock: e.target.checked })}
-                className="w-4 h-4 accent-[#6B141A]"
+                className="w-4 h-4 accent-[#6B141A] dark:accent-[#D4AF37]"
               />
-              <span className="text-sm font-medium text-[#6B141A]">זמין במלאי</span>
+              <span className="text-sm font-medium text-[#6B141A] dark:text-[#FDF8F5]">זמין במלאי</span>
             </label>
 
             <div className="pt-2 flex gap-2.5">
               <button
                 type="submit"
-                className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm font-semibold hover:bg-[#821B22]"
+                className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90"
               >
                 שמירה
               </button>
               <button
                 type="button"
                 onClick={() => setEditingComp(null)}
-                className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] text-[#6B141A] text-sm font-medium"
+                className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-medium"
               >
                 ביטול
               </button>
@@ -1089,53 +1097,53 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       {/* Modal: Add/Edit Shipping Option */}
       {editingShip && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#6B141A]/40 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#6B141A]/40 dark:bg-[#1F080A]/75 backdrop-blur-xs"
           onClick={() => setEditingShip(null)}
         >
           <form
             onSubmit={handleSaveShipping}
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#FFFFFF] w-full max-w-md rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
+            className="bg-[#FFFFFF] dark:bg-[#2D0C10] w-full max-w-md rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#6B141A]">
+              <h3 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                 {editingShip.id ? 'עריכת אפשרות משלוח' : 'הוספת אפשרות משלוח'}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingShip(null)}
-                className="p-2 rounded-full hover:bg-[#F8EFEA] text-[#6B141A]"
+                className="p-2 rounded-full hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">שם המשלוח *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">שם המשלוח *</label>
               <input
                 type="text"
                 required
                 value={editingShip.name || ''}
                 onChange={(e) => setEditingShip({ ...editingShip, name: e.target.value })}
                 placeholder="לדוגמה: משלוח רגיל עם שליח עד הבית"
-                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">עלות (₪) *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">עלות (₪) *</label>
               <input
                 type="number"
                 required
                 min={0}
                 value={editingShip.price ?? 0}
                 onChange={(e) => setEditingShip({ ...editingShip, price: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A] tabular-nums"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
                 זמן אספקה מוצג ללקוח *
               </label>
               <input
@@ -1146,21 +1154,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
                   setEditingShip({ ...editingShip, deliveryDaysText: e.target.value })
                 }
                 placeholder="לדוגמה: אספקה של עד 5 ימי עסקים"
-                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A]"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
               />
             </div>
 
             <div className="pt-2 flex gap-2.5">
               <button
                 type="submit"
-                className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm font-semibold hover:bg-[#821B22]"
+                className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90"
               >
                 שמירה
               </button>
               <button
                 type="button"
                 onClick={() => setEditingShip(null)}
-                className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] text-[#6B141A] text-sm font-medium"
+                className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-medium"
               >
                 ביטול
               </button>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShoppingBag,
   Trash2,
@@ -9,15 +9,29 @@ import {
   ShieldCheck,
   CheckCircle2,
   ArrowRight,
+  ArrowLeft,
   CreditCard,
   AlertTriangle,
+  Lock,
+  UserCheck,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { buildWhatsappUrl, formatIsraeliPrice } from '../utils/formatters';
+import { translateShippingDays, translateShippingName } from '../i18n/translations';
+import {
+  sanitizeDigitsInput,
+  sanitizeNameInput,
+  validateAddress,
+  validateIsraeliPhone,
+  validatePersonName,
+  validatePostalCode,
+} from '../utils/validators';
 
 interface CartCheckoutProps {
   onBackToCatalog: () => void;
   onGoToBuilder: () => void;
+  onGoToAccount: () => void;
 }
 
 interface ConfirmedOrderSummary {
@@ -27,6 +41,7 @@ interface ConfirmedOrderSummary {
   recipientName: string;
   recipientPhone: string;
   address: string;
+  postalCode: string;
   buildingDetails: string;
   notes: string;
   shippingName: string;
@@ -38,9 +53,19 @@ interface ConfirmedOrderSummary {
   supabaseError?: string;
 }
 
+interface CheckoutFieldErrors {
+  ordererName?: string | null;
+  ordererPhone?: string | null;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  address?: string | null;
+  postalCode?: string | null;
+}
+
 export const CartCheckout: React.FC<CartCheckoutProps> = ({
   onBackToCatalog,
   onGoToBuilder,
+  onGoToAccount,
 }) => {
   const {
     store,
@@ -51,22 +76,39 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
     clearCart,
     createOrder,
   } = useStore();
+  const { lang, isRtl, t, customer, isLoggedIn, openAuthModal } = usePreferences();
 
+  const [checkoutStep, setCheckoutStep] = useState<'cart' | 'form'>('cart');
   const [selectedShippingId, setSelectedShippingId] = useState<string>(
     () => store.shippingOptions[1]?.id || store.shippingOptions[0]?.id || ''
   );
 
-  const [ordererName, setOrdererName] = useState('');
-  const [ordererPhone, setOrdererPhone] = useState('');
+  const [ordererName, setOrdererName] = useState(() => customer?.name || '');
+  const [ordererPhone, setOrdererPhone] = useState(() => customer?.phone || '');
   const [recipientName, setRecipientName] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [postalCode, setPostalCode] = useState('');
   const [buildingDetails, setBuildingDetails] = useState('');
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'bit'>('card');
+
+  const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrderSummary | null>(null);
+
+  // Pre-fill verified customer session details upon login
+  useEffect(() => {
+    if (customer) {
+      if (customer.phone && !ordererPhone) {
+        setOrdererPhone(sanitizeDigitsInput(customer.phone, 10));
+      }
+      if (customer.name && !ordererName) {
+        setOrdererName(sanitizeNameInput(customer.name, lang));
+      }
+    }
+  }, [customer, lang, ordererName, ordererPhone]);
 
   const selectedShipping = useMemo(
     () =>
@@ -82,20 +124,33 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
 
   const shippingCost = selectedShipping ? selectedShipping.price : 0;
   const grandTotal = cartSubtotal + shippingCost;
+  const BackArrow = isRtl ? ArrowRight : ArrowLeft;
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
 
   const urgentWhatsappUrl = useMemo(
     () =>
       buildWhatsappUrl(
         store.settings.whatsappNumber,
-        `היי ${store.settings.businessName}! צריכים מארז דחוף להיום, נשמח לבדוק זמינות מיידית.`
+        lang === 'en'
+          ? `Hi ${store.settings.businessName}! We need an urgent gift box today, could we check availability?`
+          : `היי ${store.settings.businessName}! צריכים מארז דחוף להיום, נשמח לבדוק זמינות מיידית.`
       ),
-    [store.settings.whatsappNumber, store.settings.businessName]
+    [store.settings.whatsappNumber, store.settings.businessName, lang]
   );
 
   const resolveComponentPrice = (id: string, storedPrice?: number): number => {
     if (typeof storedPrice === 'number') return storedPrice;
     const found = store.builderComponents.find((c) => c.id === id);
     return found ? found.price : 0;
+  };
+
+  const handleProceedToCheckout = () => {
+    if (!isLoggedIn) {
+      // Guest clicks "Proceed to Checkout" -> open SMS Auth modal; once verified, cart stays intact & transitions automatically to checkout form!
+      openAuthModal(() => setCheckoutStep('form'));
+      return;
+    }
+    setCheckoutStep('form');
   };
 
   const buildOrderWhatsappText = (summary: ConfirmedOrderSummary) => {
@@ -108,7 +163,9 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
             .filter(Boolean)
             .join(' · ')}`
         : '',
-      `*כתובת:* ${summary.address || 'איסוף עצמי מהבוטיק'}`,
+      `*כתובת:* ${summary.address || 'איסוף עצמי מהבוטיק'}${
+        summary.postalCode ? ` (מיקוד: ${summary.postalCode})` : ''
+      }`,
       summary.buildingDetails ? `*קומה / דירה / קוד:* ${summary.buildingDetails}` : '',
       summary.notes ? `*הערות להזמנה:* ${summary.notes}` : '',
       ``,
@@ -126,13 +183,27 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (!ordererName.trim() || !ordererPhone.trim()) {
-      setFormError('אנא מלאו שם וטלפון של המזמין/ה');
+    // Gate: enforce customer auth if session disappeared
+    if (!isLoggedIn) {
+      openAuthModal(() => setCheckoutStep('form'));
       return;
     }
 
-    if (!isPickup && !address.trim()) {
-      setFormError('בעת בחירת משלוח יש למלא כתובת מלאה למשלוח (עיר, רחוב, מספר בית)');
+    // Strict Form Validation across all fields
+    const nextErrors: CheckoutFieldErrors = {
+      ordererName: validatePersonName(ordererName, lang, true),
+      ordererPhone: validateIsraeliPhone(ordererPhone, lang, { required: true, mobileOnly: false }),
+      recipientName: validatePersonName(recipientName, lang, false),
+      recipientPhone: validateIsraeliPhone(recipientPhone, lang, { required: false, mobileOnly: false }),
+      address: validateAddress(address, lang, !isPickup),
+      postalCode: validatePostalCode(postalCode, lang, false),
+    };
+
+    setFieldErrors(nextErrors);
+
+    const hasAnyError = Object.values(nextErrors).some((msg) => Boolean(msg));
+    if (hasAnyError) {
+      setFormError(t.fixValidationError);
       return;
     }
 
@@ -153,10 +224,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
           const addonsLines =
             item.customDetails.addons.length > 0
               ? item.customDetails.addons
-                  .map(
-                    (a) =>
-                      `   • ${a.name} (1 יח׳) - ${formatIsraeliPrice(a.price)}`
-                  )
+                  .map((a) => `   • ${a.name} (1 יח׳) - ${formatIsraeliPrice(a.price)}`)
                   .join('\n')
               : '   • ללא תוספות נוספות';
 
@@ -188,17 +256,24 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
 
     const shippingName = selectedShipping?.name || 'משלוח';
     const shippingDaysText = selectedShipping?.deliveryDaysText || '';
+    const trimmedPostal = postalCode.trim();
+    const combinedAddress =
+      address.trim() && trimmedPostal
+        ? `${address.trim()} · ${lang === 'he' ? 'מיקוד' : 'Zip'} ${trimmedPostal}`
+        : address.trim();
 
     try {
       const { order: created, cloudError } = await createOrder({
         ordererName: ordererName.trim(),
         ordererPhone: ordererPhone.trim(),
+        customerEmail: customer?.email,
         recipientName: recipientName.trim() || undefined,
         recipientPhone: recipientPhone.trim() || undefined,
         shippingName,
         shippingDaysText,
         shippingPrice: shippingCost,
-        address: address.trim() || undefined,
+        address: combinedAddress || undefined,
+        postalCode: trimmedPostal || undefined,
         buildingDetails: buildingDetails.trim() || undefined,
         notes: notes.trim() || undefined,
         paymentMethod,
@@ -216,6 +291,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
         recipientName: recipientName.trim(),
         recipientPhone: recipientPhone.trim(),
         address: address.trim(),
+        postalCode: trimmedPostal,
         buildingDetails: buildingDetails.trim(),
         notes: notes.trim(),
         shippingName,
@@ -242,16 +318,16 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
 
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-8 pb-24">
-        <div className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/60 p-6 sm:p-10 text-center shadow-[0_20px_50px_-14px_rgba(107,20,26,0.16)]">
-          <div className="w-16 h-16 rounded-full bg-[#F8EFEA] border-2 border-[#D4AF37] flex items-center justify-center mx-auto text-[#6B141A]">
+        <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/60 p-6 sm:p-10 text-center shadow-[0_20px_50px_-14px_rgba(107,20,26,0.16)]">
+          <div className="w-16 h-16 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border-2 border-[#D4AF37] flex items-center justify-center mx-auto text-[#6B141A]">
             <CheckCircle2 className="w-9 h-9 text-[#D4AF37]" />
           </div>
-          <h1 className="mt-4 font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A]">
-            תודה רבה! ההזמנה נקלטה בהצלחה
+          <h1 className="mt-4 font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+            {t.confirmedTitle}
           </h1>
-          <p className="mt-2 text-sm text-[#8D3A40]">
-            מספר הזמנה:{' '}
-            <span className="font-bold text-[#6B141A] tabular-nums">
+          <p className="mt-2 text-sm text-[#8D3A40] dark:text-[#E8D5D7]">
+            {t.confirmedOrderNum}{' '}
+            <span className="font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
               #{confirmedOrder.orderNumber}
             </span>
           </p>
@@ -259,45 +335,40 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
           {confirmedOrder.supabaseError && (
             <div
               role="alert"
-              className="mt-5 rounded-2xl bg-[#F8EFEA] border-2 border-[#6B141A] p-4 text-right text-[#6B141A] shadow-sm"
+              className="mt-5 rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] border-2 border-[#6B141A] dark:border-[#D4AF37] p-4 text-start text-[#6B141A] dark:text-[#FDF8F5] shadow-sm"
             >
               <div className="flex items-center gap-2 font-bold text-sm">
-                <AlertTriangle className="w-5 h-5 text-[#6B141A] shrink-0" />
-                <span>שגיאה בשמירה לטבלת orders ב-Supabase:</span>
+                <AlertTriangle className="w-5 h-5 shrink-0 text-[#D4AF37]" />
+                <span>Supabase orders insert notice:</span>
               </div>
               <p
                 dir="ltr"
-                className="mt-2 rounded-xl bg-[#FFFFFF] border border-[#E8A5B0] px-3 py-2 text-xs sm:text-sm font-mono text-[#6B141A] break-words select-all text-left"
+                className="mt-2 rounded-xl bg-[#FFFFFF] dark:bg-[#1F080A] border border-[#E8A5B0] dark:border-[#D4AF37]/40 px-3 py-2 text-xs sm:text-sm font-mono text-[#6B141A] dark:text-[#FDF8F5] break-words select-all text-left"
               >
                 {confirmedOrder.supabaseError}
-              </p>
-              <p className="mt-2 text-xs text-[#8D3A40]">
-                ההזמנה נשמרה בגיבוי המקומי/גיבוי החנות, ומוצגת כאן הודעת השגיאה המדויקת מהמסד לבדיקה.
               </p>
             </div>
           )}
 
-          <div className="mt-6 bg-[#FDF8F5] rounded-2xl border border-[#D4AF37]/35 p-4 text-right space-y-2 text-sm text-[#6B141A]">
+          <div className="mt-6 bg-[#FDF8F5] dark:bg-[#1F080A] rounded-2xl border border-[#D4AF37]/35 p-4 text-start space-y-2 text-sm text-[#6B141A] dark:text-[#FDF8F5]">
             <div className="flex justify-between">
-              <span className="text-[#8D3A40]">מזמין/ה:</span>
+              <span className="text-[#8D3A40] dark:text-[#E8D5D7]">{t.ordererNameLabel}:</span>
               <span className="font-semibold">{confirmedOrder.ordererName}</span>
             </div>
             {confirmedOrder.recipientName && (
               <div className="flex justify-between">
-                <span className="text-[#8D3A40]">מקבל/ת המתנה:</span>
+                <span className="text-[#8D3A40] dark:text-[#E8D5D7]">{t.recipientNameLabel}:</span>
                 <span className="font-semibold">{confirmedOrder.recipientName}</span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-[#8D3A40]">אופן קבלה:</span>
-              <span className="font-semibold">{confirmedOrder.shippingName}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#8D3A40]">זמן אספקה משוער:</span>
-              <span>{confirmedOrder.shippingDaysText}</span>
+              <span className="text-[#8D3A40] dark:text-[#E8D5D7]">{t.shippingHeading}:</span>
+              <span className="font-semibold">
+                {translateShippingName(confirmedOrder.shippingName, lang)}
+              </span>
             </div>
             <div className="pt-2 border-t border-[#D4AF37]/30 flex justify-between text-base font-bold">
-              <span>סה״כ לתשלום:</span>
+              <span>{t.totalLabel}</span>
               <span className="tabular-nums">{formatIsraeliPrice(confirmedOrder.total)}</span>
             </div>
           </div>
@@ -307,11 +378,22 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
               href={orderWhatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-4 px-6 min-h-[52px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm sm:text-base font-semibold hover:bg-[#821B22] transition-colors flex items-center justify-center gap-2.5 shadow-[0_12px_28px_-8px_rgba(107,20,26,0.4)]"
+              className="w-full py-4 px-6 min-h-[52px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-sm sm:text-base font-semibold hover:opacity-95 transition-opacity flex items-center justify-center gap-2.5 shadow-[0_12px_28px_-8px_rgba(107,20,26,0.4)]"
             >
-              <MessageCircle className="w-5 h-5 text-[#D4AF37]" />
-              <span>שליחת סיכום ההזמנה ישירות לוואטסאפ העסק</span>
+              <MessageCircle className="w-5 h-5 text-[#D4AF37] dark:text-[#1F080A]" />
+              <span>{t.confirmedWhatsappBtn}</span>
             </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmedOrder(null);
+                onGoToAccount();
+              }}
+              className="w-full py-3.5 px-6 min-h-[46px] rounded-2xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/60 text-[#6B141A] dark:text-[#FDF8F5] text-sm font-semibold hover:opacity-90 transition-opacity"
+            >
+              {t.confirmedTrackBtn}
+            </button>
 
             <button
               type="button"
@@ -319,9 +401,9 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                 setConfirmedOrder(null);
                 onBackToCatalog();
               }}
-              className="w-full py-3.5 px-6 min-h-[46px] rounded-2xl bg-[#F8EFEA] text-[#6B141A] text-sm font-medium hover:bg-[#F2E2DA] transition-colors"
+              className="w-full py-3.5 px-6 min-h-[46px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-medium hover:opacity-90 transition-opacity"
             >
-              חזרה לדף הבית
+              {t.confirmedBackHomeBtn}
             </button>
           </div>
         </div>
@@ -332,30 +414,28 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
   if (cart.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-12 pb-24">
-        <div className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/35 p-8 sm:p-12 text-center shadow-[0_14px_34px_-12px_rgba(107,20,26,0.1)]">
-          <div className="w-16 h-16 rounded-full bg-[#F8EFEA] border border-[#D4AF37]/50 flex items-center justify-center mx-auto text-[#6B141A]">
+        <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/35 p-8 sm:p-12 text-center shadow-[0_14px_34px_-12px_rgba(107,20,26,0.1)]">
+          <div className="w-16 h-16 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/50 flex items-center justify-center mx-auto text-[#6B141A]">
             <ShoppingBag className="w-7 h-7 text-[#D4AF37]" />
           </div>
-          <h2 className="mt-4 font-serif-luxury text-2xl font-bold text-[#6B141A]">
-            סל הקניות שלכם ריק כרגע
+          <h2 className="mt-4 font-serif-luxury text-2xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+            {t.cartEmptyTitle}
           </h2>
-          <p className="mt-2 text-sm text-[#8D3A40]">
-            בחרו מארז מרגש מהקטלוג או הרכיבו מארז בעיצוב אישי עם בלון וכיתוב
-          </p>
+          <p className="mt-2 text-sm text-[#8D3A40] dark:text-[#E8D5D7]">{t.cartEmptySubtitle}</p>
           <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               type="button"
               onClick={onGoToBuilder}
-              className="w-full sm:w-auto px-6 py-3.5 min-h-[48px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm font-semibold hover:bg-[#821B22] transition-colors"
+              className="w-full sm:w-auto px-6 py-3.5 min-h-[48px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-sm font-semibold hover:opacity-95 transition-opacity"
             >
-              להרכבת מארז אישי
+              {t.heroPrimaryCta}
             </button>
             <button
               type="button"
               onClick={onBackToCatalog}
-              className="w-full sm:w-auto px-6 py-3.5 min-h-[48px] rounded-2xl bg-[#F8EFEA] border border-[#D4AF37]/45 text-[#6B141A] text-sm font-semibold hover:bg-[#F2E2DA] transition-colors"
+              className="w-full sm:w-auto px-6 py-3.5 min-h-[48px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/45 text-[#6B141A] dark:text-[#FDF8F5] text-sm font-semibold hover:opacity-90 transition-opacity"
             >
-              חזרה לקטלוג
+              {t.cartBackCatalog}
             </button>
           </div>
         </div>
@@ -367,31 +447,37 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-16">
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A]">
-            סל קניות והזמנה
+          <h1 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+            {t.cartTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-[#8D3A40] mt-0.5">
-            בדקו את פירוט הרכיבים ובחרו אופן משלוח נוח
+          <p className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">
+            {t.cartSubtitle}
           </p>
         </div>
         <button
           type="button"
           onClick={onBackToCatalog}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#6B141A] hover:underline whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-[#6B141A] dark:text-[#FDF8F5] hover:underline whitespace-nowrap"
         >
-          <ArrowRight className="w-4 h-4" />
-          <span>המשך קנייה</span>
+          <BackArrow className="w-4 h-4" />
+          <span>{t.continueShopping}</span>
         </button>
       </div>
 
+      {/* Step 1: Cart Review View OR Step 2: Checkout Details Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Right Column: Cart Items + Shipping + Urgent Banner */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Cart Items */}
-          <section className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)] space-y-4">
-            <h2 className="text-lg font-bold text-[#6B141A]">הפריטים בסל ({cart.length})</h2>
+        <div
+          className={
+            checkoutStep === 'cart' ? 'lg:col-span-7 space-y-6' : 'lg:col-span-7 space-y-6'
+          }
+        >
+          {/* Cart Items Card */}
+          <section className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)] space-y-4">
+            <h2 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+              {t.cartItemsHeading} ({cart.length})
+            </h2>
 
-            <div className="divide-y divide-[#F8EFEA]">
+            <div className="divide-y divide-[#F8EFEA] dark:divide-[#D4AF37]/20">
               {cart.map((item) => {
                 const boxPrice =
                   item.kind === 'custom' && item.customDetails
@@ -406,8 +492,11 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                     : 0;
 
                 return (
-                  <div key={item.cartItemId} className="py-4 first:pt-1 last:pb-1 flex gap-3.5 sm:gap-4">
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#F8EFEA] border border-[#D4AF37]/30 overflow-hidden shrink-0 flex items-center justify-center p-1">
+                  <div
+                    key={item.cartItemId}
+                    className="py-4 first:pt-1 last:pb-1 flex gap-3.5 sm:gap-4"
+                  >
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/30 overflow-hidden shrink-0 flex items-center justify-center p-1">
                       <img
                         src={item.image}
                         alt={item.title}
@@ -419,122 +508,98 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-sm sm:text-base font-bold text-[#6B141A] leading-snug">
+                          <h3 className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
                             {item.title}
                           </h3>
                           {item.kind === 'ready' && (
-                            <p className="text-xs text-[#8D3A40] mt-0.5 tabular-nums">
-                              מארז מוכן · {formatIsraeliPrice(item.unitPrice)} ליחידה
+                            <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5 tabular-nums">
+                              {formatIsraeliPrice(item.unitPrice)}
                             </p>
                           )}
                         </div>
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.cartItemId)}
-                          aria-label={`הסרת ${item.title}`}
-                          className="p-2 text-[#A46469] hover:text-[#6B141A] rounded-lg transition-colors"
+                          aria-label={item.title}
+                          className="p-2 text-[#A46469] dark:text-[#CFA8AC] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] rounded-lg transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
 
-                      {/* Detailed Line-by-Line Component Breakdown for Custom Packages */}
                       {item.kind === 'custom' && item.customDetails && (
-                        <div className="mt-2.5 bg-[#FDF8F5] rounded-2xl p-3 border border-[#D4AF37]/30 space-y-1.5 text-xs">
-                          <div className="text-[11px] font-bold text-[#B68F20] mb-1">
-                            פירוט רכיבי המארז האישי (ליחידה):
-                          </div>
-
-                          {/* Box row */}
-                          <div className="flex items-center justify-between gap-2 text-[#6B141A]">
+                        <div className="mt-2.5 bg-[#FDF8F5] dark:bg-[#1F080A] rounded-2xl p-3 border border-[#D4AF37]/30 space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2 text-[#6B141A] dark:text-[#FDF8F5]">
                             <span>
-                              קופסה: <span className="font-semibold">{item.customDetails.boxName}</span>
+                              <span className="font-semibold">{item.customDetails.boxName}</span>
                             </span>
-                            <span className="tabular-nums shrink-0 text-[#8D3A40]">
-                              1 יח׳ · <strong className="text-[#6B141A]">{formatIsraeliPrice(boxPrice)}</strong>
+                            <span className="tabular-nums shrink-0 text-[#8D3A40] dark:text-[#E8D5D7]">
+                              {formatIsraeliPrice(boxPrice)}
                             </span>
                           </div>
 
-                          {/* Balloon row */}
-                          {item.customDetails.balloonName && item.customDetails.balloonName !== 'ללא בלון' && (
-                            <div className="flex items-start justify-between gap-2 text-[#6B141A]">
+                          {item.customDetails.balloonName && (
+                            <div className="flex items-start justify-between gap-2 text-[#6B141A] dark:text-[#FDF8F5]">
                               <div>
-                                <span>
-                                  בלון:{' '}
-                                  <span className="font-semibold">{item.customDetails.balloonName}</span>
+                                <span className="font-semibold">
+                                  {item.customDetails.balloonName}
                                 </span>
                                 {item.customDetails.balloonText && (
-                                  <div className="text-[#8D3A40] mt-0.5">
-                                    כיתוב:{' '}
-                                    <span className="font-calligraphy font-bold text-[#6B141A]">
+                                  <div className="text-[#8D3A40] dark:text-[#D4AF37] mt-0.5">
+                                    <span className="font-calligraphy font-bold">
                                       &ldquo;{item.customDetails.balloonText}&rdquo;
                                     </span>
                                   </div>
                                 )}
                               </div>
-                              <span className="tabular-nums shrink-0 text-[#8D3A40]">
-                                1 יח׳ ·{' '}
-                                <strong className="text-[#6B141A]">
-                                  {formatIsraeliPrice(balloonPrice)}
-                                </strong>
+                              <span className="tabular-nums shrink-0 text-[#8D3A40] dark:text-[#E8D5D7]">
+                                {formatIsraeliPrice(balloonPrice)}
                               </span>
                             </div>
                           )}
 
-                          {/* Each selected addon row */}
                           {item.customDetails.addons.map((addon) => (
                             <div
                               key={addon.id}
-                              className="flex items-center justify-between gap-2 text-[#6B141A]"
+                              className="flex items-center justify-between gap-2 text-[#6B141A] dark:text-[#FDF8F5]"
                             >
-                              <span>
-                                תוספת: <span className="font-semibold">{addon.name}</span>
-                              </span>
-                              <span className="tabular-nums shrink-0 text-[#8D3A40]">
-                                1 יח׳ ·{' '}
-                                <strong className="text-[#6B141A]">
-                                  {formatIsraeliPrice(addon.price)}
-                                </strong>
+                              <span className="font-semibold">{addon.name}</span>
+                              <span className="tabular-nums shrink-0 text-[#8D3A40] dark:text-[#E8D5D7]">
+                                {formatIsraeliPrice(addon.price)}
                               </span>
                             </div>
                           ))}
 
-                          {/* Greeting card */}
                           {item.customDetails.greetingCard && (
-                            <div className="pt-1 border-t border-[#D4AF37]/20 flex items-start justify-between gap-2 text-[#8D3A40]">
-                              <span>
-                                כרטיס ברכה: &ldquo;{item.customDetails.greetingCard}&rdquo;
-                              </span>
-                              <span className="shrink-0">ללא עלות</span>
+                            <div className="pt-1 border-t border-[#D4AF37]/20 text-[#8D3A40] dark:text-[#E8D5D7]">
+                              &ldquo;{item.customDetails.greetingCard}&rdquo;
                             </div>
                           )}
                         </div>
                       )}
 
                       <div className="mt-3 flex items-center justify-between gap-3">
-                        <div className="inline-flex items-center rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/40">
+                        <div className="inline-flex items-center rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/40">
                           <button
                             type="button"
                             onClick={() => updateCartQuantity(item.cartItemId, -1)}
-                            aria-label="הפחת כמות"
-                            className="w-9 h-9 flex items-center justify-center text-[#6B141A] hover:bg-[#F8EFEA] rounded-r-xl"
+                            className="w-9 h-9 flex items-center justify-center text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116] rounded-s-xl"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="px-3 text-sm font-bold text-[#6B141A] tabular-nums">
+                          <span className="px-3 text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateCartQuantity(item.cartItemId, 1)}
-                            aria-label="הוסף כמות"
-                            className="w-9 h-9 flex items-center justify-center text-[#6B141A] hover:bg-[#F8EFEA] rounded-l-xl"
+                            className="w-9 h-9 flex items-center justify-center text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116] rounded-e-xl"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
-                        <span className="text-sm sm:text-base font-bold text-[#6B141A] tabular-nums">
+                        <span className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
                           {formatIsraeliPrice(item.unitPrice * item.quantity)}
                         </span>
                       </div>
@@ -545,11 +610,13 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
             </div>
           </section>
 
-          {/* Shipping Options (No Date Picker) */}
-          <section className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
+          {/* Shipping Selector */}
+          <section className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
             <div className="flex items-center gap-2.5 mb-4">
               <Truck className="w-5 h-5 text-[#D4AF37]" />
-              <h2 className="text-lg font-bold text-[#6B141A]">בחירת אופן קבלה ומשלוח</h2>
+              <h2 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                {t.shippingHeading}
+              </h2>
             </div>
 
             <div className="space-y-3">
@@ -560,237 +627,439 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                     key={option.id}
                     type="button"
                     onClick={() => setSelectedShippingId(option.id)}
-                    className={`w-full text-right rounded-2xl p-4 border-2 transition-all flex items-center justify-between gap-4 min-h-[64px] ${
+                    className={`w-full text-start rounded-2xl p-4 border-2 transition-all flex items-center justify-between gap-4 min-h-[64px] ${
                       isSelected
-                        ? 'bg-[#FDF8F5] border-[#6B141A]'
-                        : 'bg-[#FFFFFF] border-[#F8EFEA] hover:border-[#D4AF37]/50'
+                        ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#6B141A] dark:border-[#D4AF37]'
+                        : 'bg-[#FFFFFF] dark:bg-[#2D0C10] border-[#F8EFEA] dark:border-[#D4AF37]/25 hover:border-[#D4AF37]/50'
                     }`}
                   >
                     <div className="flex items-start gap-3">
                       <span
                         className={`mt-1 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          isSelected ? 'border-[#6B141A]' : 'border-[#D4AF37]'
+                          isSelected ? 'border-[#6B141A] dark:border-[#D4AF37]' : 'border-[#D4AF37]'
                         }`}
                       >
-                        {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-[#6B141A]" />}
+                        {isSelected && (
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#6B141A] dark:bg-[#D4AF37]" />
+                        )}
                       </span>
                       <div>
-                        <div className="text-sm sm:text-base font-bold text-[#6B141A]">
-                          {option.name}
+                        <div className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                          {translateShippingName(option.name, lang)}
                         </div>
-                        <div className="text-xs sm:text-sm text-[#8D3A40] mt-0.5">
-                          {option.deliveryDaysText}
+                        <div className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">
+                          {translateShippingDays(option.deliveryDaysText, lang)}
                         </div>
                       </div>
                     </div>
 
-                    <span className="text-sm sm:text-base font-bold text-[#6B141A] tabular-nums whitespace-nowrap">
-                      {option.price === 0 ? 'ללא עלות' : formatIsraeliPrice(option.price)}
+                    <span className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums whitespace-nowrap">
+                      {option.price === 0 ? t.freeLabel : formatIsraeliPrice(option.price)}
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Urgent Same-Day Banner */}
-            <div className="mt-5 rounded-2xl bg-gradient-to-l from-[#F8EFEA] to-[#FDF8F5] border border-[#D4AF37]/65 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm text-[#6B141A] font-medium leading-relaxed">
-                צריכים את המתנה דחוף להיום? לחצו כאן לבדיקת זמינות מיידית מולנו בוואטסאפ
+            <div className="mt-5 rounded-2xl bg-gradient-to-l from-[#F8EFEA] to-[#FDF8F5] dark:from-[#3A1116] dark:to-[#2D0C10] border border-[#D4AF37]/65 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-xs sm:text-sm text-[#6B141A] dark:text-[#FDF8F5] font-medium leading-relaxed">
+                {t.urgentTitle}
               </div>
               <a
                 href={urgentWhatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] text-[#FDF8F5] text-xs sm:text-sm font-semibold hover:bg-[#821B22] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
               >
-                <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
-                <span>זמינות מיידית בוואטסאפ</span>
+                <MessageCircle className="w-4 h-4 text-[#D4AF37] dark:text-[#1F080A]" />
+                <span>{t.urgentBtn}</span>
               </a>
             </div>
           </section>
         </div>
 
-        {/* Left Column: Customer/Recipient Form + Checkout Summary */}
+        {/* Right/Left Column: Step 1 Summary CTA OR Step 2 Customer Form */}
         <div className="lg:col-span-5">
-          <form
-            onSubmit={handleCheckoutSubmit}
-            className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/40 p-5 sm:p-6 shadow-[0_14px_34px_-12px_rgba(107,20,26,0.12)] space-y-4 lg:sticky lg:top-20"
-          >
-            <h2 className="text-lg font-bold text-[#6B141A]">פרטי הזמנה ותשלום</h2>
+          {checkoutStep === 'cart' ? (
+            <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/45 p-5 sm:p-6 shadow-[0_14px_34px_-12px_rgba(107,20,26,0.12)] space-y-5 lg:sticky lg:top-20">
+              <h2 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                {t.checkoutFormHeading}
+              </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                  שם המזמין/ה <span className="text-[#C81E2B]">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={ordererName}
-                  onChange={(e) => setOrdererName(e.target.value)}
-                  placeholder="שם מלא"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] focus:outline-none focus:border-[#D4AF37]"
-                />
+              <div className="bg-[#FDF8F5] dark:bg-[#1F080A] rounded-2xl border border-[#D4AF37]/30 p-4 space-y-2.5 text-sm">
+                <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
+                  <span>{t.subtotalLabel}</span>
+                  <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
+                    {formatIsraeliPrice(cartSubtotal)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
+                  <span>
+                    {selectedShipping ? translateShippingName(selectedShipping.name, lang) : ''}:
+                  </span>
+                  <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
+                    {shippingCost === 0 ? t.freeLabel : formatIsraeliPrice(shippingCost)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-[#D4AF37]/30 flex justify-between text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                  <span>{t.totalLabel}</span>
+                  <span className="tabular-nums text-[#6B141A] dark:text-[#D4AF37]">
+                    {formatIsraeliPrice(grandTotal)}
+                  </span>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                  טלפון המזמין/ה <span className="text-[#C81E2B]">*</span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={ordererPhone}
-                  onChange={(e) => setOrdererPhone(e.target.value)}
-                  placeholder="050-0000000"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] focus:outline-none focus:border-[#D4AF37]"
-                />
-              </div>
+
+              {!isLoggedIn && (
+                <div className="rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/45 p-3.5 flex items-start gap-2.5 text-xs text-[#6B141A] dark:text-[#E8D5D7]">
+                  <Lock className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                  <span>{t.authRequiredForCheckoutNote}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleProceedToCheckout}
+                className="w-full py-4 px-6 min-h-[52px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-sm sm:text-base font-bold hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_12px_28px_-8px_rgba(107,20,26,0.42)] flex items-center justify-center gap-2"
+              >
+                <span>{t.proceedToCheckoutBtn}</span>
+                <ForwardArrow className="w-4 h-4" />
+              </button>
             </div>
-
-            {/* Recipient Name & Phone — Optional (NO asterisk, NO required) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                  שם מקבל/ת המתנה
-                </label>
-                <input
-                  type="text"
-                  value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
-                  placeholder="אופציונלי"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] focus:outline-none focus:border-[#D4AF37]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                  טלפון מקבל/ת המתנה
-                </label>
-                <input
-                  type="tel"
-                  value={recipientPhone}
-                  onChange={(e) => setRecipientPhone(e.target.value)}
-                  placeholder="אופציונלי"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] focus:outline-none focus:border-[#D4AF37]"
-                />
-              </div>
-            </div>
-
-            {/* Full Shipping Address — Required with Red Asterisk when Delivery is selected */}
-            <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                כתובת מלאה למשלוח (עיר, רחוב, מספר בית ודירה){' '}
-                {!isPickup && <span className="text-[#C81E2B]">*</span>}
-              </label>
-              <input
-                type="text"
-                required={!isPickup}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder={
-                  isPickup
-                    ? 'אופציונלי (איסוף עצמי מהבוטיק)'
-                    : 'חובה בעת בחירת משלוח: עיר, רחוב, מספר בית'
-                }
-                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] focus:outline-none focus:border-[#D4AF37]"
-              />
-            </div>
-
-            {/* Dedicated Building/Apartment/Entry Code Field (Optional) */}
-            <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                קומה, דירה וקוד כניסה לבניין
-              </label>
-              <input
-                type="text"
-                value={buildingDetails}
-                onChange={(e) => setBuildingDetails(e.target.value)}
-                placeholder="לדוגמה: קומה 3, דירה 12, קוד 1234# (אופציונלי)"
-                className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] focus:outline-none focus:border-[#D4AF37]"
-              />
-            </div>
-
-            {/* General Order Notes (Separate from building code) */}
-            <div>
-              <label className="block text-xs font-semibold text-[#6B141A] mb-1">
-                הערות כלליות להזמנה
-              </label>
-              <textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="הנחיות מיוחדות לשליח או בקשות עיצוב נוספות..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 text-sm text-[#6B141A] focus:outline-none focus:border-[#D4AF37]"
-              />
-            </div>
-
-            {/* Payment Method (Simulated / Ready for Clearing) */}
-            <div className="pt-2 border-t border-[#F8EFEA]">
-              <div className="text-xs font-semibold text-[#6B141A] mb-2">
-                אמצעי תשלום מאובטח
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('card')}
-                  className={`py-2.5 px-3 min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                    paymentMethod === 'card'
-                      ? 'bg-[#FDF8F5] border-[#6B141A] text-[#6B141A]'
-                      : 'bg-[#FFFFFF] border-[#F8EFEA] text-[#8D3A40]'
-                  }`}
-                >
-                  <CreditCard className="w-4 h-4 text-[#D4AF37]" />
-                  <span>כרטיס אשראי</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('bit')}
-                  className={`py-2.5 px-3 min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                    paymentMethod === 'bit'
-                      ? 'bg-[#FDF8F5] border-[#6B141A] text-[#6B141A]'
-                      : 'bg-[#FFFFFF] border-[#F8EFEA] text-[#8D3A40]'
-                  }`}
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
-                  <span>Bit / פייבוקס</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Totals Breakdown */}
-            <div className="bg-[#FDF8F5] rounded-2xl border border-[#D4AF37]/30 p-4 space-y-2 text-sm">
-              <div className="flex justify-between text-[#8D3A40]">
-                <span>סכום המארזים:</span>
-                <span className="tabular-nums font-medium text-[#6B141A]">
-                  {formatIsraeliPrice(cartSubtotal)}
-                </span>
-              </div>
-              <div className="flex justify-between text-[#8D3A40]">
-                <span>{selectedShipping?.name || 'משלוח'}:</span>
-                <span className="tabular-nums font-medium text-[#6B141A]">
-                  {shippingCost === 0 ? 'חינם' : formatIsraeliPrice(shippingCost)}
-                </span>
-              </div>
-              <div className="pt-2 border-t border-[#D4AF37]/30 flex justify-between text-base sm:text-lg font-bold text-[#6B141A]">
-                <span>סה״כ לתשלום:</span>
-                <span className="tabular-nums">{formatIsraeliPrice(grandTotal)}</span>
-              </div>
-            </div>
-
-            {formError && (
-              <p className="text-xs font-semibold text-[#6B141A] bg-[#F8EFEA] border border-[#E8A5B0] rounded-xl p-3">
-                {formError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-4 px-6 min-h-[52px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm sm:text-base font-semibold hover:bg-[#821B22] active:scale-[0.98] disabled:opacity-70 transition-all shadow-[0_12px_28px_-8px_rgba(107,20,26,0.42)] flex items-center justify-center gap-2"
+          ) : (
+            <form
+              onSubmit={handleCheckoutSubmit}
+              noValidate
+              className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/45 p-5 sm:p-6 shadow-[0_14px_34px_-12px_rgba(107,20,26,0.12)] space-y-4 lg:sticky lg:top-20"
             >
-              <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
-              <span>{isSubmitting ? 'שומר את ההזמנה...' : 'אישור הזמנה ותשלום מאובטח'}</span>
-            </button>
-          </form>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                  {t.checkoutFormHeading}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setCheckoutStep('cart')}
+                  className="text-xs font-semibold text-[#8D3A40] dark:text-[#D4AF37] hover:underline"
+                >
+                  {t.backToCartReviewBtn}
+                </button>
+              </div>
+
+              {customer && (
+                <div className="rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/35 px-3 py-2 flex items-center gap-2 text-xs text-[#6B141A] dark:text-[#E8D5D7]">
+                  <UserCheck className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                  <span dir="ltr" className="truncate">
+                    {customer.email} · {customer.phone}
+                  </span>
+                </div>
+              )}
+
+              {/* Orderer Name & Phone */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                    {t.ordererNameLabel}{' '}
+                    <span className="text-[#C81E2B] dark:text-[#FDA4AF]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={ordererName}
+                    onChange={(e) => {
+                      const cleaned = sanitizeNameInput(e.target.value, lang);
+                      setOrdererName(cleaned);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        ordererName: validatePersonName(cleaned, lang, true),
+                      }));
+                    }}
+                    placeholder={lang === 'he' ? t.lettersOnlyHintHe : t.lettersOnlyHintEn}
+                    className={`w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border text-sm text-[#6B141A] dark:text-[#FDF8F5] focus:outline-none ${
+                      fieldErrors.ordererName
+                        ? 'border-[#B91C1C] dark:border-[#FDA4AF]'
+                        : 'border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 focus:border-[#D4AF37]'
+                    }`}
+                  />
+                  {fieldErrors.ordererName && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                      {fieldErrors.ordererName}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                    {t.ordererPhoneLabel}{' '}
+                    <span className="text-[#C81E2B] dark:text-[#FDA4AF]">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    dir="ltr"
+                    maxLength={10}
+                    required
+                    value={ordererPhone}
+                    onChange={(e) => {
+                      const digits = sanitizeDigitsInput(e.target.value, 10);
+                      setOrdererPhone(digits);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        ordererPhone: validateIsraeliPhone(digits, lang, {
+                          required: true,
+                          mobileOnly: false,
+                        }),
+                      }));
+                    }}
+                    placeholder="0501234567"
+                    className={`w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border text-sm text-[#6B141A] dark:text-[#FDF8F5] tabular-nums focus:outline-none ${
+                      fieldErrors.ordererPhone
+                        ? 'border-[#B91C1C] dark:border-[#FDA4AF]'
+                        : 'border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 focus:border-[#D4AF37]'
+                    }`}
+                  />
+                  {fieldErrors.ordererPhone && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                      {fieldErrors.ordererPhone}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Recipient Name & Phone (Optional, strict letters/digits validation if filled) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                    {t.recipientNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={recipientName}
+                    onChange={(e) => {
+                      const cleaned = sanitizeNameInput(e.target.value, lang);
+                      setRecipientName(cleaned);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        recipientName: validatePersonName(cleaned, lang, false),
+                      }));
+                    }}
+                    placeholder={t.optionalPlaceholder}
+                    className={`w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border text-sm text-[#6B141A] dark:text-[#FDF8F5] focus:outline-none ${
+                      fieldErrors.recipientName
+                        ? 'border-[#B91C1C] dark:border-[#FDA4AF]'
+                        : 'border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 focus:border-[#D4AF37]'
+                    }`}
+                  />
+                  {fieldErrors.recipientName && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                      {fieldErrors.recipientName}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                    {t.recipientPhoneLabel}
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    dir="ltr"
+                    maxLength={10}
+                    value={recipientPhone}
+                    onChange={(e) => {
+                      const digits = sanitizeDigitsInput(e.target.value, 10);
+                      setRecipientPhone(digits);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        recipientPhone: validateIsraeliPhone(digits, lang, {
+                          required: false,
+                          mobileOnly: false,
+                        }),
+                      }));
+                    }}
+                    placeholder={t.optionalPlaceholder}
+                    className={`w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border text-sm text-[#6B141A] dark:text-[#FDF8F5] tabular-nums focus:outline-none ${
+                      fieldErrors.recipientPhone
+                        ? 'border-[#B91C1C] dark:border-[#FDA4AF]'
+                        : 'border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 focus:border-[#D4AF37]'
+                    }`}
+                  />
+                  {fieldErrors.recipientPhone && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                      {fieldErrors.recipientPhone}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Address + Postal Code */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                    {t.addressLabel}{' '}
+                    {!isPickup && <span className="text-[#C81E2B] dark:text-[#FDA4AF]">*</span>}
+                  </label>
+                  <input
+                    type="text"
+                    required={!isPickup}
+                    value={address}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setAddress(v);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        address: validateAddress(v, lang, !isPickup),
+                      }));
+                    }}
+                    placeholder={
+                      isPickup ? t.addressPlaceholderPickup : t.addressPlaceholderDelivery
+                    }
+                    className={`w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border text-sm text-[#6B141A] dark:text-[#FDF8F5] focus:outline-none ${
+                      fieldErrors.address
+                        ? 'border-[#B91C1C] dark:border-[#FDA4AF]'
+                        : 'border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 focus:border-[#D4AF37]'
+                    }`}
+                  />
+                  {fieldErrors.address && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                      {fieldErrors.address}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                    {t.postalCodeLabel}
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    maxLength={7}
+                    value={postalCode}
+                    onChange={(e) => {
+                      const digits = sanitizeDigitsInput(e.target.value, 7);
+                      setPostalCode(digits);
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        postalCode: validatePostalCode(digits, lang, false),
+                      }));
+                    }}
+                    placeholder="6100001"
+                    className={`w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border text-sm text-[#6B141A] dark:text-[#FDF8F5] tabular-nums focus:outline-none ${
+                      fieldErrors.postalCode
+                        ? 'border-[#B91C1C] dark:border-[#FDA4AF]'
+                        : 'border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 focus:border-[#D4AF37]'
+                    }`}
+                  />
+                  {fieldErrors.postalCode && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
+                      {fieldErrors.postalCode}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Building Details */}
+              <div>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                  {t.buildingDetailsLabel}
+                </label>
+                <input
+                  type="text"
+                  value={buildingDetails}
+                  onChange={(e) => setBuildingDetails(e.target.value)}
+                  placeholder={t.buildingDetailsPlaceholder}
+                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 text-sm text-[#6B141A] dark:text-[#FDF8F5] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+
+              {/* General Order Notes */}
+              <div>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                  {t.notesLabel}
+                </label>
+                <textarea
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={t.notesPlaceholder}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/40 text-sm text-[#6B141A] dark:text-[#FDF8F5] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+
+              {/* Payment Method */}
+              <div className="pt-2 border-t border-[#F8EFEA] dark:border-[#D4AF37]/25">
+                <div className="text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-2">
+                  {t.paymentMethodLabel}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('card')}
+                    className={`py-2.5 px-3 min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                      paymentMethod === 'card'
+                        ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#6B141A] dark:border-[#D4AF37] text-[#6B141A] dark:text-[#FDF8F5]'
+                        : 'bg-[#FFFFFF] dark:bg-[#1F080A] border-[#F8EFEA] dark:border-[#D4AF37]/25 text-[#8D3A40] dark:text-[#CFA8AC]'
+                    }`}
+                  >
+                    <CreditCard className="w-4 h-4 text-[#D4AF37]" />
+                    <span>{t.paymentCard}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('bit')}
+                    className={`py-2.5 px-3 min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                      paymentMethod === 'bit'
+                        ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#6B141A] dark:border-[#D4AF37] text-[#6B141A] dark:text-[#FDF8F5]'
+                        : 'bg-[#FFFFFF] dark:bg-[#1F080A] border-[#F8EFEA] dark:border-[#D4AF37]/25 text-[#8D3A40] dark:text-[#CFA8AC]'
+                    }`}
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                    <span>{t.paymentBit}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Totals Breakdown */}
+              <div className="bg-[#FDF8F5] dark:bg-[#1F080A] rounded-2xl border border-[#D4AF37]/30 p-4 space-y-2 text-sm">
+                <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
+                  <span>{t.subtotalLabel}</span>
+                  <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
+                    {formatIsraeliPrice(cartSubtotal)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
+                  <span>
+                    {selectedShipping ? translateShippingName(selectedShipping.name, lang) : ''}:
+                  </span>
+                  <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
+                    {shippingCost === 0 ? t.freeLabel : formatIsraeliPrice(shippingCost)}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-[#D4AF37]/30 flex justify-between text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                  <span>{t.totalLabel}</span>
+                  <span className="tabular-nums dark:text-[#D4AF37]">
+                    {formatIsraeliPrice(grandTotal)}
+                  </span>
+                </div>
+              </div>
+
+              {formError && (
+                <p className="text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5] bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#E8A5B0] dark:border-[#D4AF37]/50 rounded-xl p-3">
+                  {formError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-4 px-6 min-h-[52px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-sm sm:text-base font-semibold hover:opacity-95 active:scale-[0.98] disabled:opacity-70 transition-all shadow-[0_12px_28px_-8px_rgba(107,20,26,0.42)] flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-5 h-5 text-[#D4AF37] dark:text-[#1F080A]" />
+                <span>{isSubmitting ? t.submittingOrderBtn : t.submitOrderBtn}</span>
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </div>

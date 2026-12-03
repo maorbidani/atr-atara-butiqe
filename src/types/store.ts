@@ -98,12 +98,14 @@ export interface OrderRecord {
   status: OrderStatus;
   ordererName: string;
   ordererPhone: string;
+  customerEmail?: string;
   recipientName?: string;
   recipientPhone?: string;
   shippingName: string;
   shippingDaysText?: string;
   shippingPrice?: number;
   address?: string;
+  postalCode?: string;
   buildingDetails?: string;
   notes?: string;
   paymentMethod?: 'card' | 'bit';

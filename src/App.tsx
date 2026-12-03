@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
+import { PreferencesProvider, usePreferences } from './context/PreferencesContext';
 import { SplashScreen } from './components/SplashScreen';
 import { Header, ActiveView } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { HomeCatalog } from './components/HomeCatalog';
 import { CustomBuilder } from './components/CustomBuilder';
 import { CartCheckout } from './components/CartCheckout';
+import { CustomerPersonalArea } from './components/CustomerPersonalArea';
+import { CustomerAuthModal } from './components/CustomerAuthModal';
 import { AdminPanel } from './components/AdminPanel';
 import { buildWhatsappUrl } from './utils/formatters';
 
@@ -18,6 +21,7 @@ function isSecretAdminRoute(): boolean {
 
 const StorefrontShell: React.FC = () => {
   const { store, cartCount } = useStore();
+  const { lang, t } = usePreferences();
   const [initialAdminRoute] = useState<boolean>(() => isSecretAdminRoute());
   const [showSplash, setShowSplash] = useState<boolean>(() => !initialAdminRoute);
   const [activeView, setActiveView] = useState<ActiveView>(() =>
@@ -46,18 +50,23 @@ const StorefrontShell: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const displayBusinessName = lang === 'en' ? 'Atara Boutique' : store.settings.businessName;
+  const displayTagline = lang === 'en' ? t.defaultTagline : store.settings.tagline;
+
   const floatingWhatsappUrl = buildWhatsappUrl(
     store.settings.whatsappNumber,
-    'היי עטרה, אשמח להתייעץ לגבי מארז מתנה מעוצב'
+    lang === 'en'
+      ? 'Hi Atara Boutique, I would love advice regarding a luxury custom gift box'
+      : 'היי עטרה, אשמח להתייעץ לגבי מארז מתנה מעוצב'
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FDF8F5] text-[#6B141A]">
+    <div className="min-h-screen flex flex-col bg-[#FDF8F5] dark:bg-[#1F080A] text-[#6B141A] dark:text-[#FDF8F5] transition-colors">
       {showSplash && (
         <SplashScreen
           logoUrl={store.settings.logoUrl}
-          businessName={store.settings.businessName}
-          tagline={store.settings.tagline}
+          businessName={displayBusinessName}
+          tagline={displayTagline}
           onComplete={() => setShowSplash(false)}
         />
       )}
@@ -84,26 +93,33 @@ const StorefrontShell: React.FC = () => {
           <CartCheckout
             onBackToCatalog={() => navigate('home')}
             onGoToBuilder={() => navigate('builder')}
+            onGoToAccount={() => navigate('account')}
           />
+        )}
+        {activeView === 'account' && (
+          <CustomerPersonalArea onGoToCatalog={() => navigate('home')} />
         )}
         {activeView === 'admin' && (
           <AdminPanel onExitAdmin={() => navigate('home')} />
         )}
       </main>
 
+      {/* Customer SMS Login Modal */}
+      <CustomerAuthModal />
+
       {/* Clean Boutique Footer (Zero Admin Entry, Zero Phone Text) */}
-      <footer className="bg-[#F8EFEA] border-t border-[#D4AF37]/30 py-7 pb-24 md:pb-8 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-[#8D3A40]">
-          <div className="text-center sm:text-right">
-            <span className="font-serif-luxury font-bold text-[#6B141A] text-base">
-              {store.settings.businessName}
+      <footer className="bg-[#F8EFEA] dark:bg-[#2D0C10] border-t border-[#D4AF37]/30 py-7 pb-24 md:pb-8 mt-auto transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7]">
+          <div className="text-center sm:text-start">
+            <span className="font-serif-luxury font-bold text-[#6B141A] dark:text-[#FDF8F5] text-base">
+              {displayBusinessName}
             </span>
             <span className="mx-2 text-[#D4AF37]">·</span>
-            <span>{store.settings.tagline}</span>
+            <span>{displayTagline}</span>
           </div>
 
-          <div className="text-xs text-[#A46469]">
-            © {new Date().getFullYear()} {store.settings.businessName} · כל הזכויות שמורות
+          <div className="text-xs text-[#A46469] dark:text-[#CFA8AC]">
+            © {new Date().getFullYear()} {displayBusinessName} · {t.footerRights}
           </div>
         </div>
       </footer>
@@ -114,9 +130,9 @@ const StorefrontShell: React.FC = () => {
           href={floatingWhatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="התייעצות בוואטסאפ עם עטרה בוטיק"
-          title="התייעצות בוואטסאפ עם עטרה"
-          className="fixed bottom-20 md:bottom-6 left-4 sm:left-6 z-40 w-14 h-14 rounded-full bg-[#6B141A] border-2 border-[#D4AF37] text-[#FDF8F5] flex items-center justify-center shadow-[0_14px_30px_-6px_rgba(107,20,26,0.45)] hover:scale-105 hover:bg-[#821B22] active:scale-95 transition-all"
+          aria-label={t.whatsappTooltip}
+          title={t.whatsappTooltip}
+          className="fixed bottom-20 md:bottom-6 left-4 sm:left-6 z-40 w-14 h-14 rounded-full bg-[#6B141A] dark:bg-[#2D0C10] border-2 border-[#D4AF37] text-[#FDF8F5] flex items-center justify-center shadow-[0_14px_30px_-6px_rgba(107,20,26,0.45)] hover:scale-105 hover:bg-[#821B22] dark:hover:bg-[#3A1116] active:scale-95 transition-all"
         >
           <svg
             viewBox="0 0 32 32"
@@ -141,8 +157,10 @@ const StorefrontShell: React.FC = () => {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <StorefrontShell />
-    </StoreProvider>
+    <PreferencesProvider>
+      <StoreProvider>
+        <StorefrontShell />
+      </StoreProvider>
+    </PreferencesProvider>
   );
 }

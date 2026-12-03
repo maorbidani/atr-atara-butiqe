@@ -7,8 +7,10 @@ import {
   MessageSquareHeart,
   Gift,
   ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { PHOTO_ASSETS } from '../data/initialStoreData';
 import { BuilderComponent } from '../types/store';
 import { formatIsraeliPrice } from '../utils/formatters';
@@ -18,10 +20,6 @@ interface CustomBuilderProps {
   onAddedToCart: () => void;
 }
 
-/**
- * Coordinates inside the unified open-box staging container so items sit inside
- * the open box (z-20) and have their bottom edges naturally covered by the front wall (z-30).
- */
 const INSIDE_BOX_SLOTS: Record<string, string> = {
   'top-inside-left': 'bottom-[38%] left-[7%] w-[44%] z-[18] -rotate-6',
   'top-inside-right': 'bottom-[38%] right-[7%] w-[44%] z-[19] rotate-6',
@@ -38,10 +36,12 @@ const FALLBACK_INSIDE_SLOTS = [
   'bottom-[34%] right-[24%] w-[38%] z-[23]',
 ];
 
-const QUICK_INSCRIPTIONS = ['מזל טוב אהובה', 'אוהב אותך', 'יום הולדת שמח', 'ברוך הבא'];
+const QUICK_INSCRIPTIONS_HE = ['מזל טוב אהובה', 'אוהב אותך', 'יום הולדת שמח', 'ברוך הבא'];
+const QUICK_INSCRIPTIONS_EN = ['Happy Birthday Love', 'Forever Yours', 'Congratulations', 'Best Wishes'];
 
 export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) => {
   const { store, cartCount, addToCart } = useStore();
+  const { lang, isRtl, t } = usePreferences();
 
   const availableBoxes = useMemo(
     () => store.builderComponents.filter((c) => c.type === 'box' && c.inStock),
@@ -105,12 +105,14 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
   };
 
   const boxLayers = selectedBox ? OPEN_BOX_LAYERS[selectedBox.id] : undefined;
+  const DirectionArrow = isRtl ? ArrowLeft : ArrowRight;
+  const quickPhrases = lang === 'en' ? QUICK_INSCRIPTIONS_EN : QUICK_INSCRIPTIONS_HE;
 
   const handleAddCustomToCart = () => {
     if (!selectedBox) return;
     addToCart({
       kind: 'custom',
-      title: `מארז אישי · ${selectedBox.name}`,
+      title: lang === 'en' ? `Custom Box · ${selectedBox.name}` : `מארז אישי · ${selectedBox.name}`,
       unitPrice: totalPrice,
       quantity: 1,
       image: selectedBox.image,
@@ -119,7 +121,7 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
         boxName: selectedBox.name,
         boxPrice: selectedBox.price,
         balloonId: selectedBalloon?.id || '',
-        balloonName: selectedBalloon?.name || 'ללא בלון',
+        balloonName: selectedBalloon?.name || (lang === 'en' ? 'No Balloon' : 'ללא בלון'),
         balloonPrice: selectedBalloon?.price || 0,
         balloonText: balloonText.trim(),
         addons: selectedAddons.map((a) => ({ id: a.id, name: a.name, price: a.price })),
@@ -131,37 +133,33 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-3 sm:pt-6 pb-28 md:pb-16">
-      {/* Page Title */}
       <div className="mb-4 sm:mb-6">
-        <h1 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A]">
-          הרכבת מארז אישי בתצוגה חיה
+        <h1 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+          {t.builderTitle}
         </h1>
-        <p className="text-xs sm:text-sm text-[#8D3A40] mt-1">
-          בחרו קופסה, בלון עם הקדשה חיה ותכולת יוקרה — כל הפריטים משתלבים בתוך המארז בזמן אמת
+        <p className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-1">
+          {t.builderSubtitle}
         </p>
       </div>
 
-      {/* Split Layout: Sticky Live Preview + Selection Steps */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* TOP (Mobile Sticky) / SIDE (Desktop Sticky): Live Layered Preview Stage */}
+        {/* Sticky Live Preview Stage */}
         <div className="lg:col-span-5 sticky top-14 lg:top-20 z-20">
-          <div className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/50 p-2.5 sm:p-3.5 shadow-[0_18px_40px_-14px_rgba(107,20,26,0.18)]">
-            <div className="relative w-full h-[250px] sm:h-[330px] lg:h-[420px] rounded-2xl overflow-hidden bg-[#F8EFEA]">
-              {/* Layer 0: Boutique Table Background */}
+          <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/50 p-2.5 sm:p-3.5 shadow-[0_18px_40px_-14px_rgba(107,20,26,0.18)]">
+            <div className="relative w-full h-[250px] sm:h-[330px] lg:h-[420px] rounded-2xl overflow-hidden bg-[#F8EFEA] dark:bg-[#3A1116]">
               <img
                 src={PHOTO_ASSETS.tableBg}
-                alt="שולחן תצוגה עטרה בוטיק"
+                alt="Atara Boutique Table"
                 referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover"
               />
               <div
-                className="absolute inset-0 bg-gradient-to-t from-[#FDF8F5]/25 via-transparent to-[#FFFFFF]/20 pointer-events-none"
+                className="absolute inset-0 bg-gradient-to-t from-[#FDF8F5]/25 via-transparent to-[#FFFFFF]/20 dark:from-[#1F080A]/45 dark:to-[#1F080A]/15 pointer-events-none"
                 aria-hidden="true"
               />
 
               {/* Unified Open-Box Layered Assembly Stage */}
               <div className="absolute bottom-[4%] left-1/2 -translate-x-1/2 w-[56%] sm:w-[54%] max-w-[245px] aspect-[320/260] pointer-events-none">
-                {/* Z-10: Back Interior of Open Box + Tissue Paper */}
                 {boxLayers ? (
                   <img
                     src={boxLayers.back}
@@ -178,10 +176,8 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                   />
                 )}
 
-                {/* Z-15 to Z-25: Balloon Stick + Floating Balloon + Products Nested INSIDE Box */}
                 {selectedBalloon && (
                   <div className="absolute bottom-[42%] left-1/2 -translate-x-1/2 w-[66%] z-[16] flex flex-col items-center">
-                    {/* Floating Balloon with Real-Time Calligraphic Text */}
                     <div className="relative w-full animate-balloon-sway">
                       <img
                         src={selectedBalloon.image}
@@ -212,7 +208,6 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                         </div>
                       )}
                     </div>
-                    {/* Balloon Stick descending inside the open box behind the front wall */}
                     <div
                       className="w-[3px] h-14 sm:h-20 -mt-2 rounded-full bg-gradient-to-b from-[#F5DE93] via-[#D4AF37] to-[#B68F20] shadow-xs"
                       aria-hidden="true"
@@ -220,7 +215,6 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                   </div>
                 )}
 
-                {/* Selected Products peeking out from inside the open box */}
                 {selectedAddons.map((addon, idx) => (
                   <div
                     key={addon.id}
@@ -238,7 +232,6 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                   </div>
                 ))}
 
-                {/* Z-30: Front Box Wall + Satin Bow (Masks the bottom of products & balloon stick) */}
                 {selectedBox && (
                   <img
                     src={boxLayers ? boxLayers.front : selectedBox.image}
@@ -249,49 +242,48 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                 )}
               </div>
 
-              {/* Subtle Miniature Greeting Card indicator when filled */}
               {greetingCard.trim().length > 0 && (
-                <div className="absolute bottom-[6%] left-[5%] z-30 bg-[#FFFFFF]/95 border border-[#D4AF37] rounded-lg px-2 py-1 shadow-sm pointer-events-none">
-                  <span className="text-[10px] font-serif-luxury text-[#6B141A] whitespace-nowrap">
-                    ✉ כרטיס ברכה מצורף
+                <div className="absolute bottom-[6%] left-[5%] z-30 bg-[#FFFFFF]/95 dark:bg-[#2D0C10]/95 border border-[#D4AF37] rounded-lg px-2 py-1 shadow-sm pointer-events-none">
+                  <span className="text-[10px] font-serif-luxury text-[#6B141A] dark:text-[#FDF8F5] whitespace-nowrap">
+                    ✉ {t.builderGreetingAttached}
                   </span>
                 </div>
               )}
 
-              {/* Live Price Badge inside top-right corner */}
-              <div className="absolute top-2.5 right-2.5 z-30 bg-[#FFFFFF]/92 backdrop-blur-sm border border-[#D4AF37]/60 rounded-xl px-3 py-1.5 shadow-sm">
-                <div className="text-[10px] text-[#8D3A40]">מחיר המארז</div>
-                <div className="text-sm sm:text-base font-bold text-[#6B141A] tabular-nums leading-tight">
+              <div className="absolute top-2.5 right-2.5 z-30 bg-[#FFFFFF]/92 dark:bg-[#2D0C10]/92 backdrop-blur-sm border border-[#D4AF37]/60 rounded-xl px-3 py-1.5 shadow-sm">
+                <div className="text-[10px] text-[#8D3A40] dark:text-[#E8D5D7]">
+                  {t.builderPriceBadge}
+                </div>
+                <div className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums leading-tight">
                   {formatIsraeliPrice(totalPrice)}
                 </div>
               </div>
             </div>
 
-            {/* Compact Live Summary Strip below Preview (desktop) */}
-            <div className="hidden lg:flex items-center justify-between gap-3 pt-3 px-1 text-xs text-[#8D3A40]">
+            <div className="hidden lg:flex items-center justify-between gap-3 pt-3 px-1 text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
               <span>
-                {selectedBox?.name} · {selectedAddons.length} תוספות בתוך המארז
+                {selectedBox?.name} · {selectedAddons.length} {t.builderAddonsSummary}
               </span>
-              <span className="font-semibold text-[#6B141A] tabular-nums">
-                סה״כ: {formatIsraeliPrice(totalPrice)}
+              <span className="font-semibold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
+                {formatIsraeliPrice(totalPrice)}
               </span>
             </div>
           </div>
         </div>
 
-        {/* BOTTOM / SIDE: 4-Step Interactive Selection */}
+        {/* 4-Step Interactive Selection */}
         <div className="lg:col-span-7 space-y-6">
           {/* Step 1: Box Selection */}
-          <section className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
+          <section className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A]">
+              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A] dark:text-[#D4AF37]">
                 <Box className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-[#6B141A]">
-                  שלב 1 · בחירת קופסת הבסיס
+                <h2 className="text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                  {t.builderStep1}
                 </h2>
-                <p className="text-xs text-[#8D3A40]">קופסאות קשיחות ויוקרתיות עם סרט סאטן</p>
+                <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">{t.builderStep1Desc}</p>
               </div>
             </div>
 
@@ -303,10 +295,10 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                     key={box.id}
                     type="button"
                     onClick={() => setSelectedBoxId(box.id)}
-                    className={`relative rounded-2xl p-3 text-right border-2 transition-all flex sm:flex-col items-center gap-3 sm:gap-2 min-h-[68px] ${
+                    className={`relative rounded-2xl p-3 text-start border-2 transition-all flex sm:flex-col items-center gap-3 sm:gap-2 min-h-[68px] ${
                       isSelected
-                        ? 'bg-[#FDF8F5] border-[#6B141A] shadow-[0_8px_20px_-8px_rgba(107,20,26,0.2)]'
-                        : 'bg-[#FFFFFF] border-[#F8EFEA] hover:border-[#D4AF37]/60'
+                        ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#6B141A] dark:border-[#D4AF37] shadow-[0_8px_20px_-8px_rgba(107,20,26,0.2)]'
+                        : 'bg-[#FFFFFF] dark:bg-[#2D0C10] border-[#F8EFEA] dark:border-[#D4AF37]/25 hover:border-[#D4AF37]/60'
                     }`}
                   >
                     <img
@@ -316,15 +308,15 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                       className="w-16 h-14 sm:w-24 sm:h-20 object-contain shrink-0"
                     />
                     <div className="flex-1 sm:text-center">
-                      <div className="text-sm font-semibold text-[#6B141A] leading-snug">
+                      <div className="text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
                         {box.name}
                       </div>
-                      <div className="text-xs font-bold text-[#B68F20] mt-1 tabular-nums">
+                      <div className="text-xs font-bold text-[#B68F20] dark:text-[#D4AF37] mt-1 tabular-nums">
                         {formatIsraeliPrice(box.price)}
                       </div>
                     </div>
                     {isSelected && (
-                      <span className="w-6 h-6 rounded-full bg-[#6B141A] text-[#FDF8F5] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:left-2.5">
+                      <span className="w-6 h-6 rounded-full bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:left-2.5">
                         <Check className="w-3.5 h-3.5" />
                       </span>
                     )}
@@ -335,18 +327,16 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
           </section>
 
           {/* Step 2: Balloon + Live Custom Inscription */}
-          <section className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
+          <section className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A]">
+              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A] dark:text-[#D4AF37]">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-[#6B141A]">
-                  שלב 2 · בחירת בלון וכיתוב אישי
+                <h2 className="text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                  {t.builderStep2}
                 </h2>
-                <p className="text-xs text-[#8D3A40]">
-                  הקלידו שם או הקדשה והיא תופיע מיד על הבלון בתצוגה
-                </p>
+                <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">{t.builderStep2Desc}</p>
               </div>
             </div>
 
@@ -358,10 +348,10 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                     key={balloon.id}
                     type="button"
                     onClick={() => setSelectedBalloonId(balloon.id)}
-                    className={`relative rounded-2xl p-3 text-right border-2 transition-all flex sm:flex-col items-center gap-3 sm:gap-2 ${
+                    className={`relative rounded-2xl p-3 text-start border-2 transition-all flex sm:flex-col items-center gap-3 sm:gap-2 ${
                       isSelected
-                        ? 'bg-[#FDF8F5] border-[#6B141A] shadow-[0_8px_20px_-8px_rgba(107,20,26,0.2)]'
-                        : 'bg-[#FFFFFF] border-[#F8EFEA] hover:border-[#D4AF37]/60'
+                        ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#6B141A] dark:border-[#D4AF37] shadow-[0_8px_20px_-8px_rgba(107,20,26,0.2)]'
+                        : 'bg-[#FFFFFF] dark:bg-[#2D0C10] border-[#F8EFEA] dark:border-[#D4AF37]/25 hover:border-[#D4AF37]/60'
                     }`}
                   >
                     <img
@@ -371,15 +361,15 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                       className="w-14 h-14 sm:w-20 sm:h-20 object-contain shrink-0"
                     />
                     <div className="flex-1 sm:text-center">
-                      <div className="text-sm font-semibold text-[#6B141A] leading-snug">
+                      <div className="text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
                         {balloon.name}
                       </div>
-                      <div className="text-xs font-bold text-[#B68F20] mt-1 tabular-nums">
+                      <div className="text-xs font-bold text-[#B68F20] dark:text-[#D4AF37] mt-1 tabular-nums">
                         +{formatIsraeliPrice(balloon.price)}
                       </div>
                     </div>
                     {isSelected && (
-                      <span className="w-6 h-6 rounded-full bg-[#6B141A] text-[#FDF8F5] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:left-2.5">
+                      <span className="w-6 h-6 rounded-full bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:left-2.5">
                         <Check className="w-3.5 h-3.5" />
                       </span>
                     )}
@@ -391,9 +381,9 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
             <div>
               <label
                 htmlFor="balloon-inscription-input"
-                className="block text-xs sm:text-sm font-semibold text-[#6B141A] mb-1.5"
+                className="block text-xs sm:text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1.5"
               >
-                כיתוב אישי על הבלון (מופיע בתצוגה בזמן אמת)
+                {t.builderBalloonLabel}
               </label>
               <input
                 id="balloon-inscription-input"
@@ -401,17 +391,19 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                 maxLength={28}
                 value={balloonText}
                 onChange={(e) => setBalloonText(e.target.value)}
-                placeholder="לדוגמה: מזל טוב נועה! / אוהב אותך לנצח"
-                className="w-full px-4 py-3 min-h-[46px] rounded-2xl bg-[#FDF8F5] border border-[#D4AF37]/60 text-base font-calligraphy text-[#6B141A] placeholder:font-sans placeholder:text-sm placeholder:text-[#A46469] focus:outline-none focus:border-[#6B141A]"
+                placeholder={t.builderBalloonPlaceholder}
+                className="w-full px-4 py-3 min-h-[46px] rounded-2xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/60 text-base font-calligraphy text-[#6B141A] dark:text-[#FDF8F5] placeholder:font-sans placeholder:text-sm placeholder:text-[#A46469] dark:placeholder:text-[#CFA8AC] focus:outline-none focus:border-[#D4AF37]"
               />
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[#8D3A40]">רעיונות מהירים:</span>
-                {QUICK_INSCRIPTIONS.map((phrase) => (
+                <span className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
+                  {t.builderQuickIdeas}
+                </span>
+                {quickPhrases.map((phrase) => (
                   <button
                     key={phrase}
                     type="button"
                     onClick={() => setBalloonText(phrase)}
-                    className="px-3 py-1 rounded-xl bg-[#F8EFEA] hover:bg-[#F2E2DA] text-xs font-medium text-[#6B141A] transition-colors"
+                    className="px-3 py-1 rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] hover:opacity-85 text-xs font-medium text-[#6B141A] dark:text-[#FDF8F5] transition-opacity"
                   >
                     {phrase}
                   </button>
@@ -421,18 +413,16 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
           </section>
 
           {/* Step 3: Multi-select Addons */}
-          <section className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
+          <section className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A]">
+              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A] dark:text-[#D4AF37]">
                 <Gift className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-[#6B141A]">
-                  שלב 3 · בחירת תכולת המארז
+                <h2 className="text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                  {t.builderStep3}
                 </h2>
-                <p className="text-xs text-[#8D3A40]">
-                  ניתן לבחור כמה פריטים שתרצו — כל פריט משתלב בתוך הקופסה
-                </p>
+                <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">{t.builderStep3Desc}</p>
               </div>
             </div>
 
@@ -446,8 +436,8 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                     onClick={() => toggleAddon(addon.id)}
                     className={`relative rounded-2xl p-3 text-center border-2 transition-all flex flex-col items-center justify-between ${
                       isSelected
-                        ? 'bg-[#FDF8F5] border-[#6B141A] shadow-[0_8px_20px_-8px_rgba(107,20,26,0.18)]'
-                        : 'bg-[#FFFFFF] border-[#F8EFEA] hover:border-[#D4AF37]/60'
+                        ? 'bg-[#FDF8F5] dark:bg-[#3A1116] border-[#6B141A] dark:border-[#D4AF37] shadow-[0_8px_20px_-8px_rgba(107,20,26,0.18)]'
+                        : 'bg-[#FFFFFF] dark:bg-[#2D0C10] border-[#F8EFEA] dark:border-[#D4AF37]/25 hover:border-[#D4AF37]/60'
                     }`}
                   >
                     <img
@@ -456,17 +446,17 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                       referrerPolicy="no-referrer"
                       className="w-16 h-16 sm:w-20 sm:h-20 object-contain mb-2"
                     />
-                    <div className="text-xs sm:text-sm font-semibold text-[#6B141A] leading-snug">
+                    <div className="text-xs sm:text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
                       {addon.name}
                     </div>
-                    <div className="text-xs font-bold text-[#B68F20] mt-1 tabular-nums">
+                    <div className="text-xs font-bold text-[#B68F20] dark:text-[#D4AF37] mt-1 tabular-nums">
                       +{formatIsraeliPrice(addon.price)}
                     </div>
                     <span
                       className={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full flex items-center justify-center border transition-colors ${
                         isSelected
-                          ? 'bg-[#6B141A] border-[#6B141A] text-[#FDF8F5]'
-                          : 'bg-[#FDF8F5] border-[#D4AF37]/50 text-transparent'
+                          ? 'bg-[#6B141A] dark:bg-[#D4AF37] border-[#6B141A] dark:border-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A]'
+                          : 'bg-[#FDF8F5] dark:bg-[#1F080A] border-[#D4AF37]/50 text-transparent'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -478,18 +468,16 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
           </section>
 
           {/* Step 4: Personal Greeting Card */}
-          <section className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
+          <section className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/30 p-4 sm:p-6 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A]">
+              <div className="w-8 h-8 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/60 flex items-center justify-center text-[#6B141A] dark:text-[#D4AF37]">
                 <MessageSquareHeart className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-bold text-[#6B141A]">
-                  שלב 4 · כרטיס ברכה אישית
+                <h2 className="text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                  {t.builderStep4}
                 </h2>
-                <p className="text-xs text-[#8D3A40]">
-                  הברכה תודפס על כרטיס פנינה יוקרתי עם חותמת זהב (ללא עלות נוספת)
-                </p>
+                <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">{t.builderStep4Desc}</p>
               </div>
             </div>
 
@@ -497,22 +485,24 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
               rows={3}
               value={greetingCard}
               onChange={(e) => setGreetingCard(e.target.value)}
-              placeholder="כתבו כאן את ההקדשה האישית שלכם למקבל/ת המתנה..."
-              className="w-full px-4 py-3 rounded-2xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-sm text-[#6B141A] placeholder:text-[#A46469] focus:outline-none focus:border-[#6B141A]"
+              placeholder={t.builderGreetingPlaceholder}
+              className="w-full px-4 py-3 rounded-2xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] placeholder:text-[#A46469] dark:placeholder:text-[#CFA8AC] focus:outline-none focus:border-[#D4AF37]"
             />
           </section>
 
-          {/* Final Dynamic Action Bar with Persistent Go-To-Cart Button */}
-          <div className="bg-[#FFFFFF] rounded-3xl border-2 border-[#D4AF37]/60 p-4 sm:p-5 shadow-[0_14px_34px_-12px_rgba(107,20,26,0.18)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Final Action Bar */}
+          <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border-2 border-[#D4AF37]/60 p-4 sm:p-5 shadow-[0_14px_34px_-12px_rgba(107,20,26,0.18)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="text-xs text-[#8D3A40]">סה״כ למארז האישי שלכם</div>
-              <div className="text-2xl font-bold text-[#6B141A] tabular-nums">
+              <div className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
+                {t.builderTotalLabel}
+              </div>
+              <div className="text-2xl font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
                 {formatIsraeliPrice(totalPrice)}
               </div>
               {hasAddedCustom && (
-                <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#B68F20]">
+                <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#B68F20] dark:text-[#D4AF37]">
                   <Check className="w-3.5 h-3.5" />
-                  <span>המארז נוסף בהצלחה לסל הקניות</span>
+                  <span>{t.builderAddedSuccess}</span>
                 </div>
               )}
             </div>
@@ -521,20 +511,22 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
               <button
                 type="button"
                 onClick={handleAddCustomToCart}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm sm:text-base font-semibold hover:bg-[#821B22] active:scale-[0.98] transition-all shadow-[0_10px_24px_-8px_rgba(107,20,26,0.4)] whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-sm sm:text-base font-semibold hover:opacity-95 active:scale-[0.98] transition-all shadow-[0_10px_24px_-8px_rgba(107,20,26,0.4)] whitespace-nowrap"
               >
-                <ShoppingBag className="w-5 h-5 text-[#D4AF37]" />
-                <span>{hasAddedCustom ? 'הוסף מארז נוסף לסל' : 'הוסף מארז אישי לסל'}</span>
+                <ShoppingBag className="w-5 h-5 text-[#D4AF37] dark:text-[#1F080A]" />
+                <span>{hasAddedCustom ? t.builderAddAnotherBtn : t.builderAddCustomBtn}</span>
               </button>
 
               {(hasAddedCustom || cartCount > 0) && (
                 <button
                   type="button"
                   onClick={onAddedToCart}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 min-h-[48px] rounded-2xl bg-[#F8EFEA] border-2 border-[#D4AF37] text-[#6B141A] text-sm font-bold hover:bg-[#F2E2DA] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 min-h-[48px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] border-2 border-[#D4AF37] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-bold hover:opacity-90 transition-opacity whitespace-nowrap"
                 >
-                  <span>מעבר לסל הקניות ({cartCount})</span>
-                  <ArrowLeft className="w-4 h-4" />
+                  <span>
+                    {t.goToCartBtn} ({cartCount})
+                  </span>
+                  <DirectionArrow className="w-4 h-4" />
                 </button>
               )}
             </div>

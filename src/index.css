@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --bg-cream: #FDF8F5;
@@ -14,14 +15,28 @@
   --shadow-boutique: 0 12px 34px -10px rgba(107, 20, 26, 0.1);
 }
 
+html.dark {
+  --bg-cream: #1F080A;
+  --bg-pearl: #2D0C10;
+  --bg-pastel-beige: #3A1116;
+  --text-burgundy: #FDF8F5;
+  --text-burgundy-soft: #E8D5D7;
+  --text-burgundy-muted: #CFA8AC;
+  --accent-gold: #D4AF37;
+  --accent-gold-dark: #E8C968;
+  --accent-rose: #E8A5B0;
+  --border-gold-soft: rgba(212, 175, 55, 0.45);
+  --shadow-boutique: 0 14px 36px -10px rgba(31, 8, 10, 0.65);
+}
+
 html,
 body {
   background-color: var(--bg-cream);
   color: var(--text-burgundy);
   font-family: "Assistant", "Heebo", sans-serif;
-  direction: rtl;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 h1,
@@ -97,7 +112,7 @@ h4,
 }
 
 ::-webkit-scrollbar-track {
-  background: #F8EFEA;
+  background: var(--bg-pastel-beige);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -106,7 +121,7 @@ h4,
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 20, 26, 0.45);
+  background: rgba(212, 175, 55, 0.78);
 }
 
 @media (prefers-reduced-motion: reduce) {

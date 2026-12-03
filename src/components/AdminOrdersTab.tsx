@@ -9,29 +9,29 @@ import {
   User,
   Gift,
   Sparkles,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { OrderRecord, OrderStatus } from '../types/store';
 import { buildWhatsappUrl, formatIsraeliPrice } from '../utils/formatters';
+import { STATUS_LABELS_BI, translateShippingName } from '../i18n/translations';
 
-const STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
-  { value: 'new', label: 'הזמנה חדשה' },
-  { value: 'preparing', label: 'בהכנה' },
-  { value: 'ready_or_shipped', label: 'מוכן לאיסוף / יצא למשלוח' },
-  { value: 'completed', label: 'הושלם' },
-];
+const STATUS_KEYS: OrderStatus[] = ['new', 'preparing', 'ready_or_shipped', 'completed'];
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
   new: 'bg-[#6B141A] text-[#FDF8F5] border-[#D4AF37]',
-  preparing: 'bg-[#F8EFEA] text-[#6B141A] border-[#D4AF37]',
-  ready_or_shipped: 'bg-[#FDF8F5] text-[#6B141A] border-[#E8A5B0]',
-  completed: 'bg-[#F8EFEA] text-[#8D3A40] border-[#D4AF37]/40',
+  preparing: 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] border-[#D4AF37]',
+  ready_or_shipped:
+    'bg-[#FDF8F5] dark:bg-[#2D0C10] text-[#6B141A] dark:text-[#FDF8F5] border-[#E8A5B0]',
+  completed:
+    'bg-[#F8EFEA] dark:bg-[#1F080A] text-[#8D3A40] dark:text-[#E8D5D7] border-[#D4AF37]/40',
 };
 
-function formatOrderDateTime(iso: string): string {
+function formatOrderDateTime(iso: string, lang: 'he' | 'en'): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('he-IL', {
+  return date.toLocaleString(lang === 'he' ? 'he-IL' : 'en-US', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -42,6 +42,7 @@ function formatOrderDateTime(iso: string): string {
 
 export const AdminOrdersTab: React.FC = () => {
   const { store, orders, updateOrderStatus, deleteOrder, refreshOrders } = useStore();
+  const { lang } = usePreferences();
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -58,7 +59,7 @@ export const AdminOrdersTab: React.FC = () => {
   };
 
   const getStatusLabel = (status: OrderStatus) =>
-    STATUS_OPTIONS.find((s) => s.value === status)?.label || 'הזמנה חדשה';
+    STATUS_LABELS_BI[status]?.[lang] || STATUS_LABELS_BI.new[lang];
 
   const formatDisplayOrderNumber = (order: OrderRecord) =>
     `#AT-${String(order.orderNumber || order.id).replace(/^#?AT-/i, '')}`;
@@ -66,41 +67,45 @@ export const AdminOrdersTab: React.FC = () => {
   const getCustomerWhatsappUrl = (order: OrderRecord) =>
     buildWhatsappUrl(
       order.ordererPhone,
-      `היי ${order.ordererName}, כאן ${store.settings.businessName} בנוגע להזמנה ${formatDisplayOrderNumber(
-        order
-      )} שלך.`
+      lang === 'en'
+        ? `Hi ${order.ordererName}, this is ${store.settings.businessName} regarding your order ${formatDisplayOrderNumber(
+            order
+          )}.`
+        : `היי ${order.ordererName}, כאן ${store.settings.businessName} בנוגע להזמנה ${formatDisplayOrderNumber(
+            order
+          )} שלך.`
     );
 
   return (
     <div className="space-y-5">
       {/* Toolbar: Status Filters + Refresh */}
-      <div className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
           <button
             type="button"
             onClick={() => setStatusFilter('all')}
             className={`px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
               statusFilter === 'all'
-                ? 'bg-[#6B141A] text-[#FDF8F5]'
-                : 'bg-[#F8EFEA] text-[#6B141A] hover:bg-[#F2E2DA]'
+                ? 'bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A]'
+                : 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] hover:opacity-85'
             }`}
           >
-            כל ההזמנות ({orders.length})
+            {lang === 'en' ? 'All Orders' : 'כל ההזמנות'} ({orders.length})
           </button>
-          {STATUS_OPTIONS.map((opt) => {
-            const count = orders.filter((o) => o.status === opt.value).length;
+          {STATUS_KEYS.map((statusKey) => {
+            const count = orders.filter((o) => o.status === statusKey).length;
             return (
               <button
-                key={opt.value}
+                key={statusKey}
                 type="button"
-                onClick={() => setStatusFilter(opt.value)}
+                onClick={() => setStatusFilter(statusKey)}
                 className={`px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                  statusFilter === opt.value
-                    ? 'bg-[#6B141A] text-[#FDF8F5]'
-                    : 'bg-[#F8EFEA] text-[#6B141A] hover:bg-[#F2E2DA]'
+                  statusFilter === statusKey
+                    ? 'bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A]'
+                    : 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] hover:opacity-85'
                 }`}
               >
-                {opt.label} ({count})
+                {getStatusLabel(statusKey)} ({count})
               </button>
             );
           })}
@@ -109,24 +114,32 @@ export const AdminOrdersTab: React.FC = () => {
         <button
           type="button"
           onClick={handleRefresh}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] hover:bg-[#F8EFEA] whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] hover:opacity-90 whitespace-nowrap shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 text-[#D4AF37] ${isRefreshing ? 'animate-spin' : ''}`} />
-          <span>רענן מהענן</span>
+          <span>{lang === 'en' ? 'Refresh Cloud' : 'רענן מהענן'}</span>
         </button>
       </div>
 
       {/* Empty State */}
       {filteredOrders.length === 0 ? (
-        <div className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/30 p-10 text-center shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
-          <div className="w-14 h-14 rounded-full bg-[#F8EFEA] border border-[#D4AF37]/60 flex items-center justify-center mx-auto text-[#6B141A]">
+        <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/30 p-10 text-center shadow-[0_10px_28px_-14px_rgba(107,20,26,0.08)]">
+          <div className="w-14 h-14 rounded-full bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/60 flex items-center justify-center mx-auto text-[#6B141A]">
             <ClipboardList className="w-6 h-6 text-[#D4AF37]" />
           </div>
-          <h3 className="mt-4 text-lg font-bold text-[#6B141A]">
-            {orders.length === 0 ? 'עדיין לא התקבלו הזמנות' : 'אין הזמנות בסטטוס זה'}
+          <h3 className="mt-4 text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+            {orders.length === 0
+              ? lang === 'en'
+                ? 'No orders received yet'
+                : 'עדיין לא התקבלו הזמנות'
+              : lang === 'en'
+                ? 'No orders in this status'
+                : 'אין הזמנות בסטטוס זה'}
           </h3>
-          <p className="mt-1 text-xs sm:text-sm text-[#8D3A40]">
-            ברגע שלקוח ישלים הזמנה בקופה, היא תופיע כאן אוטומטית בזמן אמת
+          <p className="mt-1 text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7]">
+            {lang === 'en'
+              ? 'Orders placed at checkout will appear here automatically in real time'
+              : 'ברגע שלקוח ישלים הזמנה בקופה, היא תופיע כאן אוטומטית בזמן אמת'}
           </p>
         </div>
       ) : (
@@ -134,16 +147,16 @@ export const AdminOrdersTab: React.FC = () => {
           {filteredOrders.map((order) => (
             <article
               key={order.id}
-              className="bg-[#FFFFFF] rounded-3xl border border-[#D4AF37]/40 p-5 sm:p-6 shadow-[0_12px_30px_-14px_rgba(107,20,26,0.12)] space-y-5"
+              className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-3xl border border-[#D4AF37]/40 p-5 sm:p-6 shadow-[0_12px_30px_-14px_rgba(107,20,26,0.12)] space-y-5"
             >
               {/* Card Top Row: Order Number, Date/Time, Status Badge & Controls */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#F8EFEA]">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#F8EFEA] dark:border-[#D4AF37]/25">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-lg sm:text-xl font-bold text-[#6B141A] tabular-nums">
-                    הזמנה {formatDisplayOrderNumber(order)}
+                  <span className="text-lg sm:text-xl font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
+                    {lang === 'en' ? 'Order' : 'הזמנה'} {formatDisplayOrderNumber(order)}
                   </span>
-                  <span className="text-xs sm:text-sm text-[#8D3A40] tabular-nums">
-                    {formatOrderDateTime(order.createdAt)}
+                  <span className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] tabular-nums">
+                    {formatOrderDateTime(order.createdAt, lang)}
                   </span>
                   <span
                     className={`px-3 py-1 rounded-xl border text-xs font-bold ${
@@ -164,11 +177,11 @@ export const AdminOrdersTab: React.FC = () => {
                     onChange={(e) =>
                       void updateOrderStatus(order.id, e.target.value as OrderStatus)
                     }
-                    className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#FDF8F5] border border-[#D4AF37]/60 text-xs sm:text-sm font-semibold text-[#6B141A] focus:outline-none focus:border-[#6B141A]"
+                    className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/60 text-xs sm:text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] focus:outline-none focus:border-[#D4AF37]"
                   >
-                    {STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
+                    {STATUS_KEYS.map((statusKey) => (
+                      <option key={statusKey} value={statusKey}>
+                        {getStatusLabel(statusKey)}
                       </option>
                     ))}
                   </select>
@@ -183,24 +196,24 @@ export const AdminOrdersTab: React.FC = () => {
                         }}
                         className="px-3 py-2 min-h-[40px] rounded-xl bg-[#6B141A] text-[#FDF8F5] text-xs font-semibold hover:bg-[#821B22]"
                       >
-                        אישור מחיקה
+                        {lang === 'en' ? 'Confirm Delete' : 'אישור מחיקה'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-3 py-2 min-h-[40px] rounded-xl bg-[#F8EFEA] text-[#6B141A] text-xs font-medium"
+                        className="px-3 py-2 min-h-[40px] rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-xs font-medium"
                       >
-                        ביטול
+                        {lang === 'en' ? 'Cancel' : 'ביטול'}
                       </button>
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(order.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl bg-[#FDF8F5] border border-[#E8A5B0] text-xs font-medium text-[#8D3A40] hover:text-[#6B141A] hover:bg-[#F8EFEA]"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0] dark:border-[#D4AF37]/40 text-xs font-medium text-[#8D3A40] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>מחיקת הזמנת בדיקה</span>
+                      <span>{lang === 'en' ? 'Delete Test Order' : 'מחיקת הזמנת בדיקה'}</span>
                     </button>
                   )}
                 </div>
@@ -208,12 +221,11 @@ export const AdminOrdersTab: React.FC = () => {
 
               {/* Middle Grid: Customer + Delivery Details */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Customer & Recipient Box */}
-                <div className="rounded-2xl bg-[#FDF8F5] border border-[#D4AF37]/25 p-4 space-y-2.5">
+                <div className="rounded-2xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/25 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B68F20]">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B68F20] dark:text-[#D4AF37]">
                       <User className="w-4 h-4" />
-                      <span>פרטי מזמין ומקבל</span>
+                      <span>{lang === 'en' ? 'Customer & Recipient' : 'פרטי מזמין ומקבל'}</span>
                     </div>
 
                     {order.ordererPhone && (
@@ -221,25 +233,37 @@ export const AdminOrdersTab: React.FC = () => {
                         href={getCustomerWhatsappUrl(order)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#6B141A] text-[#FDF8F5] text-xs font-semibold hover:bg-[#821B22] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] text-xs font-semibold hover:opacity-95 transition-opacity"
                       >
-                        <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
-                        <span>וואטסאפ ללקוח</span>
+                        <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37] dark:text-[#1F080A]" />
+                        <span>{lang === 'en' ? 'WhatsApp Customer' : 'וואטסאפ ללקוח'}</span>
                       </a>
                     )}
                   </div>
 
-                  <div className="text-sm text-[#6B141A] space-y-1">
+                  <div className="text-sm text-[#6B141A] dark:text-[#FDF8F5] space-y-1">
                     <div>
-                      <span className="text-[#8D3A40]">מזמין/ה: </span>
+                      <span className="text-[#8D3A40] dark:text-[#E8D5D7]">
+                        {lang === 'en' ? 'Ordered by: ' : 'מזמין/ה: '}
+                      </span>
                       <span className="font-bold">{order.ordererName}</span>
                       <span className="mx-1.5 text-[#D4AF37]">·</span>
-                      <span className="tabular-nums font-semibold">{order.ordererPhone}</span>
+                      <span dir="ltr" className="tabular-nums font-semibold">
+                        {order.ordererPhone}
+                      </span>
                     </div>
+
+                    {order.customerEmail && (
+                      <div className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]" dir="ltr">
+                        {order.customerEmail}
+                      </div>
+                    )}
 
                     {(order.recipientName || order.recipientPhone) && (
                       <div>
-                        <span className="text-[#8D3A40]">מקבל/ת המתנה: </span>
+                        <span className="text-[#8D3A40] dark:text-[#E8D5D7]">
+                          {lang === 'en' ? 'Recipient: ' : 'מקבל/ת המתנה: '}
+                        </span>
                         <span className="font-semibold">
                           {[order.recipientName, order.recipientPhone].filter(Boolean).join(' · ')}
                         </span>
@@ -248,20 +272,21 @@ export const AdminOrdersTab: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Shipping, Address & Building Code Box */}
-                <div className="rounded-2xl bg-[#FDF8F5] border border-[#D4AF37]/25 p-4 space-y-2">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B68F20]">
+                <div className="rounded-2xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/25 p-4 space-y-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B68F20] dark:text-[#D4AF37]">
                     <MapPin className="w-4 h-4" />
-                    <span>משלוח וכתובת</span>
+                    <span>{lang === 'en' ? 'Delivery & Address' : 'משלוח וכתובת'}</span>
                   </div>
 
-                  <div className="text-sm text-[#6B141A] space-y-1">
+                  <div className="text-sm text-[#6B141A] dark:text-[#FDF8F5] space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold">{order.shippingName}</span>
+                      <span className="font-bold">{translateShippingName(order.shippingName, lang)}</span>
                       {typeof order.shippingPrice === 'number' && (
-                        <span className="text-xs text-[#8D3A40] tabular-nums">
+                        <span className="text-xs text-[#8D3A40] dark:text-[#E8D5D7] tabular-nums">
                           {order.shippingPrice === 0
-                            ? 'ללא עלות'
+                            ? lang === 'en'
+                              ? 'Free'
+                              : 'ללא עלות'
                             : formatIsraeliPrice(order.shippingPrice)}
                         </span>
                       )}
@@ -269,24 +294,30 @@ export const AdminOrdersTab: React.FC = () => {
 
                     {order.address && (
                       <div>
-                        <span className="text-[#8D3A40]">כתובת מלאה: </span>
+                        <span className="text-[#8D3A40] dark:text-[#E8D5D7]">
+                          {lang === 'en' ? 'Address: ' : 'כתובת מלאה: '}
+                        </span>
                         <span className="font-semibold">{order.address}</span>
                       </div>
                     )}
 
                     {order.buildingDetails && (
-                      <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#6B141A]">
+                      <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[#6B141A] dark:text-[#FDF8F5]">
                         <KeyRound className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                         <span>
-                          <span className="text-[#8D3A40]">קומה / דירה / קוד: </span>
+                          <span className="text-[#8D3A40] dark:text-[#E8D5D7]">
+                            {lang === 'en' ? 'Floor / Apt / Door Code: ' : 'קומה / דירה / קוד: '}
+                          </span>
                           <strong>{order.buildingDetails}</strong>
                         </span>
                       </div>
                     )}
 
                     {order.notes && (
-                      <div className="text-xs sm:text-sm text-[#8D3A40] pt-1">
-                        <span className="font-semibold text-[#6B141A]">הערות: </span>
+                      <div className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] pt-1">
+                        <span className="font-semibold text-[#6B141A] dark:text-[#FDF8F5]">
+                          {lang === 'en' ? 'Notes: ' : 'הערות: '}
+                        </span>
                         {order.notes}
                       </div>
                     )}
@@ -294,84 +325,133 @@ export const AdminOrdersTab: React.FC = () => {
                 </div>
               </div>
 
-              {/* Items Breakdown */}
-              <div className="rounded-2xl bg-[#F8EFEA]/65 border border-[#D4AF37]/30 p-4 space-y-3">
+              {/* Full Itemized Order Contents */}
+              <div className="rounded-2xl bg-[#F8EFEA]/65 dark:bg-[#3A1116]/65 border border-[#D4AF37]/30 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B141A]">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                     <Gift className="w-4 h-4 text-[#D4AF37]" />
-                    <span>פירוט המארזים והמוצרים ({order.items.length})</span>
+                    <span>
+                      {lang === 'en'
+                        ? `Full Order Breakdown (${order.items.length})`
+                        : `פירוט המארזים והמוצרים המלא (${order.items.length})`}
+                    </span>
                   </div>
-                  <div className="text-sm sm:text-base font-bold text-[#6B141A] tabular-nums">
-                    סה״כ הזמנה: {formatIsraeliPrice(order.total)}
+                  <div className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
+                    {lang === 'en' ? 'Total: ' : 'סה״כ הזמנה: '}
+                    {formatIsraeliPrice(order.total)}
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
-                  {order.items.map((item, idx) => (
-                    <div
-                      key={item.cartItemId || idx}
-                      className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/25 p-3.5 space-y-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-sm font-bold text-[#6B141A]">
-                          {item.title}{' '}
-                          <span className="text-xs font-medium text-[#8D3A40] tabular-nums">
-                            (×{item.quantity})
-                          </span>
-                        </div>
-                        <div className="text-sm font-bold text-[#6B141A] tabular-nums">
-                          {formatIsraeliPrice(item.unitPrice * item.quantity)}
-                        </div>
-                      </div>
+                {order.items.length === 0 ? (
+                  <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
+                    {lang === 'en'
+                      ? 'No item details recorded for this order row'
+                      : 'לא נשמר פירוט פריטים בשורה זו'}
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {order.items.map((item, idx) => {
+                      const isCustom = item.kind === 'custom' || Boolean(item.customDetails);
+                      const details = item.customDetails;
 
-                      {item.kind === 'custom' && item.customDetails && (
-                        <div className="space-y-2 text-xs text-[#6B141A]">
-                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[#8D3A40]">
-                            <span>
-                              קופסה: <strong className="text-[#6B141A]">{item.customDetails.boxName}</strong>
-                            </span>
-                            {item.customDetails.balloonName && (
+                      return (
+                        <div
+                          key={item.cartItemId || idx}
+                          className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/25 p-3.5 space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                               <span>
-                                בלון: <strong className="text-[#6B141A]">{item.customDetails.balloonName}</strong>
+                                {idx + 1}. {item.title}
                               </span>
-                            )}
+                              <span className="text-xs font-semibold text-[#8D3A40] dark:text-[#D4AF37] tabular-nums">
+                                ({lang === 'en' ? `Qty ${item.quantity}` : `כמות: ${item.quantity}`})
+                              </span>
+                              <span className="text-[11px] font-medium text-[#B68F20] dark:text-[#E8D5D7]">
+                                ·{' '}
+                                {isCustom
+                                  ? lang === 'en'
+                                    ? 'Custom Designed Box'
+                                    : 'בהרכבה אישית'
+                                  : lang === 'en'
+                                    ? 'Ready Gift Box'
+                                    : 'מארז מוכן'}
+                              </span>
+                            </div>
+                            <div className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
+                              {formatIsraeliPrice(item.unitPrice * item.quantity)}
+                            </div>
                           </div>
 
-                          {/* Highlighted Exact Balloon Inscription */}
-                          {item.customDetails.balloonText && (
-                            <div className="rounded-xl bg-[#FDF8F5] border-2 border-[#D4AF37]/70 px-3 py-2 flex items-center gap-2">
-                              <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0" />
-                              <div>
-                                <span className="text-[11px] font-bold text-[#B68F20] ml-1.5">
-                                  כיתוב מדויק על הבלון:
-                                </span>
-                                <span className="font-calligraphy text-base font-bold text-[#6B141A]">
-                                  &ldquo;{item.customDetails.balloonText}&rdquo;
-                                </span>
+                          {isCustom && details && (
+                            <div className="space-y-2 text-xs text-[#6B141A] dark:text-[#FDF8F5]">
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[#8D3A40] dark:text-[#E8D5D7]">
+                                {details.boxName && (
+                                  <span>
+                                    {lang === 'en' ? 'Box: ' : 'סוג קופסה: '}
+                                    <strong className="text-[#6B141A] dark:text-[#FDF8F5]">
+                                      {details.boxName}
+                                    </strong>
+                                  </span>
+                                )}
+                                {details.balloonName && (
+                                  <span>
+                                    {lang === 'en' ? 'Balloon: ' : 'בלון: '}
+                                    <strong className="text-[#6B141A] dark:text-[#FDF8F5]">
+                                      {details.balloonName}
+                                    </strong>
+                                  </span>
+                                )}
                               </div>
-                            </div>
-                          )}
 
-                          {item.customDetails.addons.length > 0 && (
-                            <div>
-                              <span className="font-semibold text-[#8D3A40]">תכולה ותוספות: </span>
-                              <span className="text-[#6B141A] font-medium">
-                                {item.customDetails.addons.map((a) => a.name).join(' · ')}
-                              </span>
-                            </div>
-                          )}
+                              {/* Highlighted Exact Balloon Inscription */}
+                              {details.balloonText && (
+                                <div className="rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border-2 border-[#D4AF37]/80 px-3.5 py-2.5 flex items-center gap-2.5">
+                                  <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                                  <div>
+                                    <span className="text-[11px] font-bold text-[#B68F20] dark:text-[#D4AF37] ml-1.5">
+                                      {lang === 'en'
+                                        ? 'Exact Balloon Inscription: '
+                                        : 'כיתוב מדויק על הבלון: '}
+                                    </span>
+                                    <span className="font-calligraphy text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                                      &ldquo;{details.balloonText}&rdquo;
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
 
-                          {item.customDetails.greetingCard && (
-                            <div className="rounded-xl bg-[#FDF8F5] border border-[#E8A5B0]/60 px-3 py-2 text-[#6B141A]">
-                              <span className="font-bold text-[#8D3A40]">כרטיס ברכה: </span>
-                              &ldquo;{item.customDetails.greetingCard}&rdquo;
+                              {details.addons && details.addons.length > 0 && (
+                                <div className="rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/30 px-3 py-2">
+                                  <span className="font-bold text-[#8D3A40] dark:text-[#D4AF37]">
+                                    {lang === 'en'
+                                      ? 'Included Add-ons: '
+                                      : 'תוספות ורכיבים שנבחרו: '}
+                                  </span>
+                                  <span className="text-[#6B141A] dark:text-[#FDF8F5] font-medium">
+                                    {details.addons.map((a) => a.name).join(' · ')}
+                                  </span>
+                                </div>
+                              )}
+
+                              {details.greetingCard && (
+                                <div className="rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#E8A5B0]/60 dark:border-[#D4AF37]/35 px-3 py-2 flex items-start gap-2 text-[#6B141A] dark:text-[#FDF8F5]">
+                                  <MessageSquareHeart className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                                  <div>
+                                    <span className="font-bold text-[#8D3A40] dark:text-[#E8D5D7]">
+                                      {lang === 'en' ? 'Greeting Card: ' : 'כרטיס ברכה אישי: '}
+                                    </span>
+                                    &ldquo;{details.greetingCard}&rdquo;
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </article>
           ))}
