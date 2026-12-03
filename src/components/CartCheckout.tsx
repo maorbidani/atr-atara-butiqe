@@ -63,6 +63,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'bit'>('card');
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrderSummary | null>(null);
 
   const selectedShipping = useMemo(
@@ -119,8 +120,10 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
       .join('\n');
   };
 
-  const handleCheckoutSubmit = (e: React.FormEvent) => {
+  const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (!ordererName.trim() || !ordererPhone.trim()) {
       setFormError('אנא מלאו שם וטלפון של המזמין/ה');
       return;
@@ -132,7 +135,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
     }
 
     setFormError('');
-    const orderNumber = `AT-${Math.floor(10000 + Math.random() * 90000)}`;
+    setIsSubmitting(true);
 
     const itemsText = cart
       .map((item, index) => {
@@ -184,43 +187,48 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
     const shippingName = selectedShipping?.name || 'משלוח';
     const shippingDaysText = selectedShipping?.deliveryDaysText || '';
 
-    const summary: ConfirmedOrderSummary = {
-      orderNumber,
-      ordererName: ordererName.trim(),
-      ordererPhone: ordererPhone.trim(),
-      recipientName: recipientName.trim(),
-      recipientPhone: recipientPhone.trim(),
-      address: address.trim(),
-      buildingDetails: buildingDetails.trim(),
-      notes: notes.trim(),
-      shippingName,
-      shippingDaysText,
-      shippingPrice: shippingCost,
-      subtotal: cartSubtotal,
-      total: grandTotal,
-      itemsText,
-    };
+    try {
+      const created = await createOrder({
+        ordererName: ordererName.trim(),
+        ordererPhone: ordererPhone.trim(),
+        recipientName: recipientName.trim() || undefined,
+        recipientPhone: recipientPhone.trim() || undefined,
+        shippingName,
+        shippingDaysText,
+        shippingPrice: shippingCost,
+        address: address.trim() || undefined,
+        buildingDetails: buildingDetails.trim() || undefined,
+        notes: notes.trim() || undefined,
+        paymentMethod,
+        items: cart,
+        subtotal: cartSubtotal,
+        total: grandTotal,
+      });
 
-    void createOrder({
-      orderNumber,
-      ordererName: summary.ordererName,
-      ordererPhone: summary.ordererPhone,
-      recipientName: summary.recipientName || undefined,
-      recipientPhone: summary.recipientPhone || undefined,
-      shippingName,
-      shippingDaysText,
-      shippingPrice: shippingCost,
-      address: summary.address || undefined,
-      buildingDetails: summary.buildingDetails || undefined,
-      notes: summary.notes || undefined,
-      paymentMethod,
-      items: cart,
-      subtotal: cartSubtotal,
-      total: grandTotal,
-    });
+      const cleanNum = created.orderNumber.replace(/^#?AT-/i, '');
 
-    setConfirmedOrder(summary);
-    clearCart();
+      const summary: ConfirmedOrderSummary = {
+        orderNumber: `AT-${cleanNum}`,
+        ordererName: ordererName.trim(),
+        ordererPhone: ordererPhone.trim(),
+        recipientName: recipientName.trim(),
+        recipientPhone: recipientPhone.trim(),
+        address: address.trim(),
+        buildingDetails: buildingDetails.trim(),
+        notes: notes.trim(),
+        shippingName,
+        shippingDaysText,
+        shippingPrice: shippingCost,
+        subtotal: cartSubtotal,
+        total: grandTotal,
+        itemsText,
+      };
+
+      setConfirmedOrder(summary);
+      clearCart();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (confirmedOrder) {
@@ -752,10 +760,11 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
 
             <button
               type="submit"
-              className="w-full py-4 px-6 min-h-[52px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm sm:text-base font-semibold hover:bg-[#821B22] active:scale-[0.98] transition-all shadow-[0_12px_28px_-8px_rgba(107,20,26,0.42)] flex items-center justify-center gap-2"
+              disabled={isSubmitting}
+              className="w-full py-4 px-6 min-h-[52px] rounded-2xl bg-[#6B141A] text-[#FDF8F5] text-sm sm:text-base font-semibold hover:bg-[#821B22] active:scale-[0.98] disabled:opacity-70 transition-all shadow-[0_12px_28px_-8px_rgba(107,20,26,0.42)] flex items-center justify-center gap-2"
             >
               <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
-              <span>אישור הזמנה ותשלום מאובטח</span>
+              <span>{isSubmitting ? 'שומר את ההזמנה...' : 'אישור הזמנה ותשלום מאובטח'}</span>
             </button>
           </form>
         </div>

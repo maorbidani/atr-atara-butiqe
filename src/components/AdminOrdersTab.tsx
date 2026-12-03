@@ -60,10 +60,15 @@ export const AdminOrdersTab: React.FC = () => {
   const getStatusLabel = (status: OrderStatus) =>
     STATUS_OPTIONS.find((s) => s.value === status)?.label || 'הזמנה חדשה';
 
+  const formatDisplayOrderNumber = (order: OrderRecord) =>
+    `#AT-${String(order.orderNumber || order.id).replace(/^#?AT-/i, '')}`;
+
   const getCustomerWhatsappUrl = (order: OrderRecord) =>
     buildWhatsappUrl(
       order.ordererPhone,
-      `היי ${order.ordererName}, כאן ${store.settings.businessName} בנוגע להזמנה #${order.orderNumber} שלך.`
+      `היי ${order.ordererName}, כאן ${store.settings.businessName} בנוגע להזמנה ${formatDisplayOrderNumber(
+        order
+      )} שלך.`
     );
 
   return (
@@ -135,7 +140,7 @@ export const AdminOrdersTab: React.FC = () => {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#F8EFEA]">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-lg sm:text-xl font-bold text-[#6B141A] tabular-nums">
-                    הזמנה #{order.orderNumber}
+                    הזמנה {formatDisplayOrderNumber(order)}
                   </span>
                   <span className="text-xs sm:text-sm text-[#8D3A40] tabular-nums">
                     {formatOrderDateTime(order.createdAt)}
@@ -253,11 +258,13 @@ export const AdminOrdersTab: React.FC = () => {
                   <div className="text-sm text-[#6B141A] space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold">{order.shippingName}</span>
-                      <span className="text-xs text-[#8D3A40] tabular-nums">
-                        {order.shippingPrice === 0
-                          ? 'ללא עלות'
-                          : formatIsraeliPrice(order.shippingPrice)}
-                      </span>
+                      {typeof order.shippingPrice === 'number' && (
+                        <span className="text-xs text-[#8D3A40] tabular-nums">
+                          {order.shippingPrice === 0
+                            ? 'ללא עלות'
+                            : formatIsraeliPrice(order.shippingPrice)}
+                        </span>
+                      )}
                     </div>
 
                     {order.address && (

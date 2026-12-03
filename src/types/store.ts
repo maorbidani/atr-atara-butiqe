@@ -86,6 +86,7 @@ export interface StoreState {
   builderComponents: BuilderComponent[];
   shippingOptions: ShippingOption[];
   settings: StoreSettings;
+  orders?: OrderRecord[];
 }
 
 export type OrderStatus = 'new' | 'preparing' | 'ready_or_shipped' | 'completed';
@@ -100,13 +101,13 @@ export interface OrderRecord {
   recipientName?: string;
   recipientPhone?: string;
   shippingName: string;
-  shippingDaysText: string;
-  shippingPrice: number;
+  shippingDaysText?: string;
+  shippingPrice?: number;
   address?: string;
   buildingDetails?: string;
   notes?: string;
-  paymentMethod: 'card' | 'bit';
+  paymentMethod?: 'card' | 'bit';
   items: CartItem[];
-  subtotal: number;
+  subtotal?: number;
   total: number;
 }
