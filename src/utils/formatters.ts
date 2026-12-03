@@ -1,4 +1,7 @@
-export function formatIsraeliPrice(amount: number): string {
+export function formatIsraeliPrice(amount: number, lang: 'he' | 'en' = 'he'): string {
+  if (lang === 'en') {
+    return `₪${amount.toLocaleString('en-US')}`;
+  }
   return `${amount.toLocaleString('he-IL')} ₪`;
 }
 

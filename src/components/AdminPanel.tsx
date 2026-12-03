@@ -32,6 +32,12 @@ import { formatIsraeliPrice, readFileAsDataUrl } from '../utils/formatters';
 import { LogoMark } from './LogoMark';
 import { LAYER_ASSETS } from '../utils/visualAssets';
 import { DeliveryConfirmTarget } from './DeliveryConfirmModal';
+import {
+  getLocalizedCategory,
+  getLocalizedComponentName,
+  getLocalizedPackage,
+  getLocalizedShipping,
+} from '../i18n/translations';
 
 interface AdminPanelProps {
   onExitAdmin: () => void;
@@ -235,9 +241,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleSavePackage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPkg?.name?.trim()) return;
-    const payload = {
+    const payload: Omit<ReadyPackage, 'id'> = {
       name: editingPkg.name.trim(),
+      name_en: editingPkg.name_en?.trim() || undefined,
       description: editingPkg.description?.trim() || '',
+      description_en: editingPkg.description_en?.trim() || undefined,
       price: Number(editingPkg.price) || 0,
       categoryId: (editingPkg.categoryId as CategoryId) || 'anniversary',
       image: editingPkg.image?.trim() || PHOTO_ASSETS.defaultBox,
@@ -246,10 +254,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     if (editingPkg.id) {
       updatePackage({ ...payload, id: editingPkg.id });
-      showNotice('המארז עודכן בהצלחה');
+      showNotice(lang === 'en' ? 'Package updated' : 'המארז עודכן בהצלחה');
     } else {
       addPackage(payload);
-      showNotice('מארז חדש נוסף לקטלוג');
+      showNotice(lang === 'en' ? 'New package added to catalog' : 'מארז חדש נוסף לקטלוג');
     }
     setEditingPkg(null);
   };
@@ -267,6 +275,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     const payload: Omit<BuilderComponent, 'id'> = {
       name: editingComp.name.trim(),
+      name_en: editingComp.name_en?.trim() || undefined,
       type,
       price: Number(editingComp.price) || 0,
       image: editingComp.image?.trim() || fallbackImg,
@@ -277,10 +286,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     if (editingComp.id) {
       updateBuilderComponent({ ...payload, id: editingComp.id });
-      showNotice('רכיב ההרכבה עודכן בהצלחה');
+      showNotice(lang === 'en' ? 'Builder item updated' : 'רכיב ההרכבה עודכן בהצלחה');
     } else {
       addBuilderComponent(payload);
-      showNotice('רכיב הרכבה חדש נוסף');
+      showNotice(lang === 'en' ? 'New builder item added' : 'רכיב הרכבה חדש נוסף');
     }
     setEditingComp(null);
   };
@@ -288,18 +297,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const handleSaveShipping = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingShip?.name?.trim()) return;
-    const payload = {
+    const payload: Omit<ShippingOption, 'id'> = {
       name: editingShip.name.trim(),
+      name_en: editingShip.name_en?.trim() || undefined,
       price: Number(editingShip.price) || 0,
       deliveryDaysText: editingShip.deliveryDaysText?.trim() || 'אספקה של עד 3 ימי עסקים',
+      deliveryDaysText_en: editingShip.deliveryDaysText_en?.trim() || undefined,
     };
 
     if (editingShip.id) {
       updateShippingOption({ ...payload, id: editingShip.id });
-      showNotice('אפשרות המשלוח עודכנה');
+      showNotice(lang === 'en' ? 'Shipping option updated' : 'אפשרות המשלוח עודכנה');
     } else {
       addShippingOption(payload);
-      showNotice('אפשרות משלוח חדשה נוספה');
+      showNotice(lang === 'en' ? 'New shipping option added' : 'אפשרות משלוח חדשה נוספה');
     }
     setEditingShip(null);
   };
@@ -445,10 +456,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
             {(
               [
-                { id: 'packages', label: 'מארזים מוכנים', icon: Package },
-                { id: 'builder', label: 'רכיבי הרכבה אישית', icon: Layers },
-                { id: 'shipping', label: 'משלוחים וזמני אספקה', icon: Truck },
-                { id: 'settings', label: 'לוגו ופרטי קשר', icon: Settings },
+                {
+                  id: 'packages',
+                  label: lang === 'en' ? 'Ready Packages' : 'מארזים מוכנים',
+                  icon: Package,
+                },
+                {
+                  id: 'builder',
+                  label: lang === 'en' ? 'Builder Components' : 'רכיבי הרכבה אישית',
+                  icon: Layers,
+                },
+                {
+                  id: 'shipping',
+                  label: lang === 'en' ? 'Shipping & Delivery Times' : 'משלוחים וזמני אספקה',
+                  icon: Truck,
+                },
+                {
+                  id: 'settings',
+                  label: lang === 'en' ? 'Logo & Contact Info' : 'לוגו ופרטי קשר',
+                  icon: Settings,
+                },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -487,7 +514,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     : 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]'
                 }`}
               >
-                הכל ({store.packages.length})
+                {lang === 'en' ? 'All' : 'הכל'} ({store.packages.length})
               </button>
               {CATEGORIES.map((cat) => (
                 <button
@@ -500,7 +527,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       : 'bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5]'
                   }`}
                 >
-                  {cat.name}
+                  {getLocalizedCategory(cat, lang).name}
                 </button>
               ))}
             </div>
@@ -510,7 +537,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onClick={() =>
                 setEditingPkg({
                   name: '',
+                  name_en: '',
                   description: '',
+                  description_en: '',
                   price: 320,
                   categoryId: pkgCategoryFilter === 'all' ? 'anniversary' : pkgCategoryFilter,
                   image: PHOTO_ASSETS.defaultBox,
@@ -520,14 +549,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-xs sm:text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90 whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4 text-[#D4AF37] dark:text-[#2D0C10]" />
-              <span>הוספת מארז חדש</span>
+              <span>{lang === 'en' ? 'Add New Package' : 'הוספת מארז חדש'}</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredPackages.map((pkg) => {
-              const catName =
-                CATEGORIES.find((c) => c.id === pkg.categoryId)?.name || pkg.categoryId;
+              const catObj = CATEGORIES.find((c) => c.id === pkg.categoryId);
+              const catName = catObj ? getLocalizedCategory(catObj, lang).name : pkg.categoryId;
+              const locPkg = getLocalizedPackage(pkg, lang);
               return (
                 <div
                   key={pkg.id}
@@ -535,15 +565,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 >
                   <img
                     src={pkg.image}
-                    alt={pkg.name}
+                    alt={locPkg.name}
                     referrerPolicy="no-referrer"
                     className="w-20 h-20 rounded-xl object-cover bg-[#F8EFEA] dark:bg-[#3A1116] shrink-0"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="text-[11px] text-[#B68F20] dark:text-[#D4AF37] font-semibold">{catName}</div>
-                    <h3 className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] truncate">{pkg.name}</h3>
+                    <h3 className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] truncate">{locPkg.name}</h3>
                     <div className="mt-1 text-sm font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
-                      {formatIsraeliPrice(pkg.price)}
+                      {formatIsraeliPrice(pkg.price, lang)}
                     </div>
 
                     <div className="mt-2.5 flex items-center justify-between gap-2">
@@ -556,14 +586,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             : 'bg-[#F8EFEA] dark:bg-[#1F080A] border-[#E8A5B0] dark:border-[#E8A5B0]/50 text-[#8D3A40] dark:text-[#E8A5B0]'
                         }`}
                       >
-                        {pkg.inStock ? 'זמין במלאי' : 'אזל מהמלאי'}
+                        {pkg.inStock
+                          ? lang === 'en'
+                            ? 'In Stock'
+                            : 'זמין במלאי'
+                          : lang === 'en'
+                            ? 'Out of Stock'
+                            : 'אזל מהמלאי'}
                       </button>
 
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => setEditingPkg(pkg)}
-                          aria-label={`עריכת ${pkg.name}`}
+                          aria-label={`Edit ${locPkg.name}`}
                           className="p-2 rounded-lg text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Pencil className="w-4 h-4" />
@@ -572,9 +608,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           type="button"
                           onClick={() => {
                             deletePackage(pkg.id);
-                            showNotice('המארז נמחק');
+                            showNotice(lang === 'en' ? 'Package deleted' : 'המארז נמחק');
                           }}
-                          aria-label={`מחיקת ${pkg.name}`}
+                          aria-label={`Delete ${locPkg.name}`}
                           className="p-2 rounded-lg text-[#A46469] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -596,10 +632,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="flex items-center gap-2 overflow-x-auto">
               {(
                 [
-                  { id: 'all', label: 'כל הרכיבים' },
-                  { id: 'box', label: 'קופסאות' },
-                  { id: 'balloon', label: 'בלונים' },
-                  { id: 'addon', label: 'תוספות ותכולה' },
+                  { id: 'all', label: lang === 'en' ? 'All Items' : 'כל הרכיבים' },
+                  { id: 'box', label: lang === 'en' ? 'Boxes' : 'קופסאות' },
+                  { id: 'balloon', label: lang === 'en' ? 'Balloons' : 'בלונים' },
+                  { id: 'addon', label: lang === 'en' ? 'Box Contents' : 'תוספות ותכולה' },
                 ] as const
               ).map((f) => (
                 <button
@@ -622,6 +658,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onClick={() =>
                 setEditingComp({
                   name: '',
+                  name_en: '',
                   type: builderTypeFilter === 'all' ? 'addon' : builderTypeFilter,
                   price: 65,
                   image: LAYER_ASSETS.addonFerrero,
@@ -632,14 +669,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-xs sm:text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90 whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4 text-[#D4AF37] dark:text-[#2D0C10]" />
-              <span>הוספת רכיב חדש</span>
+              <span>{lang === 'en' ? 'Add New Component' : 'הוספת רכיב חדש'}</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredComponents.map((comp) => {
               const typeLabel =
-                comp.type === 'box' ? 'קופסה' : comp.type === 'balloon' ? 'בלון' : 'תוספת למארז';
+                comp.type === 'box'
+                  ? lang === 'en'
+                    ? 'Box'
+                    : 'קופסה'
+                  : comp.type === 'balloon'
+                    ? lang === 'en'
+                      ? 'Balloon'
+                      : 'בלון'
+                    : lang === 'en'
+                      ? 'Box Add-on'
+                      : 'תוספת למארז';
+              const compLabel = getLocalizedComponentName(comp, lang);
               return (
                 <div
                   key={comp.id}
@@ -648,16 +696,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div className="w-16 h-16 rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/25 p-1.5 flex items-center justify-center shrink-0">
                     <img
                       src={comp.image}
-                      alt={comp.name}
+                      alt={compLabel}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                     />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-[11px] font-semibold text-[#B68F20] dark:text-[#D4AF37]">{typeLabel}</div>
-                    <h3 className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] truncate">{comp.name}</h3>
+                    <h3 className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] truncate">{compLabel}</h3>
                     <div className="text-sm font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums mt-0.5">
-                      {formatIsraeliPrice(comp.price)}
+                      {formatIsraeliPrice(comp.price, lang)}
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <button
@@ -669,14 +717,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             : 'bg-[#F8EFEA] dark:bg-[#1F080A] border-[#E8A5B0] dark:border-[#E8A5B0]/50 text-[#8D3A40] dark:text-[#E8A5B0]'
                         }`}
                       >
-                        {comp.inStock ? 'זמין במלאי' : 'אזל מהמלאי'}
+                        {comp.inStock
+                          ? lang === 'en'
+                            ? 'In Stock'
+                            : 'זמין במלאי'
+                          : lang === 'en'
+                            ? 'Out of Stock'
+                            : 'אזל מהמלאי'}
                       </button>
 
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => setEditingComp(comp)}
-                          aria-label={`עריכת ${comp.name}`}
+                          aria-label={`Edit ${compLabel}`}
                           className="p-2 rounded-lg text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Pencil className="w-4 h-4" />
@@ -685,9 +739,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           type="button"
                           onClick={() => {
                             deleteBuilderComponent(comp.id);
-                            showNotice('הרכיב הוסר');
+                            showNotice(lang === 'en' ? 'Component removed' : 'הרכיב הוסר');
                           }}
-                          aria-label={`מחיקת ${comp.name}`}
+                          aria-label={`Delete ${compLabel}`}
                           className="p-2 rounded-lg text-[#A46469] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -707,9 +761,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="space-y-5 max-w-3xl">
           <div className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">ניהול אפשרויות משלוח וזמני אספקה</h2>
+              <h2 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                {lang === 'en'
+                  ? 'Manage Shipping Options & Delivery Times'
+                  : 'ניהול אפשרויות משלוח וזמני אספקה'}
+              </h2>
               <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
-                ניתן לערוך שמות, מחירים וזמני אספקה (למשל שינוי מ-3 ימים ל-5 ימים בעומס)
+                {lang === 'en'
+                  ? 'Edit shipping names, prices, and estimated delivery windows'
+                  : 'ניתן לערוך שמות, מחירים וזמני אספקה (למשל שינוי מ-3 ימים ל-5 ימים בעומס)'}
               </p>
             </div>
             <button
@@ -717,56 +777,71 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onClick={() =>
                 setEditingShip({
                   name: '',
+                  name_en: '',
                   price: 35,
                   deliveryDaysText: 'אספקה של עד 3 ימי עסקים',
+                  deliveryDaysText_en: 'Delivery within 3 business days',
                 })
               }
               className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-xs sm:text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90 whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4 text-[#D4AF37] dark:text-[#2D0C10]" />
-              <span>הוספת משלוח</span>
+              <span>{lang === 'en' ? 'Add Shipping' : 'הוספת משלוח'}</span>
             </button>
           </div>
 
           <div className="space-y-3">
-            {store.shippingOptions.map((opt) => (
-              <div
-                key={opt.id}
-                className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div>
-                  <h3 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">{opt.name}</h3>
-                  <p className="text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">{opt.deliveryDaysText}</p>
-                </div>
+            {store.shippingOptions.map((opt) => {
+              const locShip = getLocalizedShipping(opt, lang);
+              return (
+                <div
+                  key={opt.id}
+                  className="bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div>
+                    <h3 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                      {locShip.name}
+                    </h3>
+                    <p className="text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">
+                      {locShip.deliveryDaysText}
+                    </p>
+                  </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-4">
-                  <span className="text-base font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
-                    {opt.price === 0 ? 'ללא עלות' : formatIsraeliPrice(opt.price)}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setEditingShip(opt)}
-                      aria-label={`עריכת ${opt.name}`}
-                      className="p-2 rounded-lg text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        deleteShippingOption(opt.id);
-                        showNotice('אפשרות המשלוח נמחקה');
-                      }}
-                      aria-label={`מחיקת ${opt.name}`}
-                      className="p-2 rounded-lg text-[#A46469] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                  <div className="flex items-center justify-between sm:justify-end gap-4">
+                    <span className="text-base font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
+                      {opt.price === 0
+                        ? lang === 'en'
+                          ? 'Free'
+                          : 'ללא עלות'
+                        : formatIsraeliPrice(opt.price, lang)}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditingShip(opt)}
+                        aria-label={`Edit ${locShip.name}`}
+                        className="p-2 rounded-lg text-[#6B141A] dark:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteShippingOption(opt.id);
+                          showNotice(
+                            lang === 'en' ? 'Shipping option removed' : 'אפשרות המשלוח נמחקה'
+                          );
+                        }}
+                        aria-label={`Delete ${locShip.name}`}
+                        className="p-2 rounded-lg text-[#A46469] dark:text-[#E8D5D7] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] hover:bg-[#F8EFEA] dark:hover:bg-[#3A1116]"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -918,7 +993,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
-                {editingPkg.id ? 'עריכת מארז מוכן' : 'הוספת מארז חדש'}
+                {editingPkg.id
+                  ? lang === 'en'
+                    ? 'Edit Ready Package'
+                    : 'עריכת מארז מוכן'
+                  : lang === 'en'
+                    ? 'Add New Package'
+                    : 'הוספת מארז חדש'}
               </h3>
               <button
                 type="button"
@@ -930,7 +1011,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">שם המארז *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'Package Name (Hebrew) *' : 'שם המארז (עברית) *'}
+              </label>
               <input
                 type="text"
                 required
@@ -941,7 +1024,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">תיאור קצר</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'English Name (Optional)' : 'שם באנגלית (אופציונלי)'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={editingPkg.name_en || ''}
+                onChange={(e) => setEditingPkg({ ...editingPkg, name_en: e.target.value })}
+                placeholder="Fallback: Hebrew name if left blank"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] text-left"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'Short Description (Hebrew)' : 'תיאור קצר (עברית)'}
+              </label>
               <textarea
                 rows={2}
                 value={editingPkg.description || ''}
@@ -950,9 +1049,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'English Description (Optional)' : 'תיאור באנגלית (אופציונלי)'}
+              </label>
+              <textarea
+                rows={2}
+                dir="ltr"
+                value={editingPkg.description_en || ''}
+                onChange={(e) => setEditingPkg({ ...editingPkg, description_en: e.target.value })}
+                placeholder="Fallback: Hebrew description if left blank"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] text-left"
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">מחיר (₪) *</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                  {lang === 'en' ? 'Price (₪) *' : 'מחיר (₪) *'}
+                </label>
                 <input
                   type="number"
                   required
@@ -963,7 +1078,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">קטגוריה</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                  {lang === 'en' ? 'Category' : 'קטגוריה'}
+                </label>
                 <select
                   value={editingPkg.categoryId || 'anniversary'}
                   onChange={(e) =>
@@ -973,7 +1090,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name}
+                      {getLocalizedCategory(c, lang).name}
                     </option>
                   ))}
                 </select>
@@ -982,7 +1099,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
-                תמונת המארז (קישור או העלאה מהמכשיר)
+                {lang === 'en'
+                  ? 'Package Image (URL or upload)'
+                  : 'תמונת המארז (קישור או העלאה מהמכשיר)'}
               </label>
               <div className="flex gap-2">
                 <input
@@ -994,7 +1113,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
                 <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] cursor-pointer whitespace-nowrap">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>העלאה</span>
+                  <span>{lang === 'en' ? 'Upload' : 'העלאה'}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1016,7 +1135,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 onChange={(e) => setEditingPkg({ ...editingPkg, inStock: e.target.checked })}
                 className="w-4 h-4 accent-[#6B141A] dark:accent-[#D4AF37]"
               />
-              <span className="text-sm font-medium text-[#6B141A] dark:text-[#FDF8F5]">המארז זמין במלאי</span>
+              <span className="text-sm font-medium text-[#6B141A] dark:text-[#FDF8F5]">
+                {lang === 'en' ? 'Package in stock' : 'המארז זמין במלאי'}
+              </span>
             </label>
 
             <div className="pt-2 flex gap-2.5">
@@ -1024,14 +1145,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 type="submit"
                 className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90"
               >
-                שמירה
+                {lang === 'en' ? 'Save' : 'שמירה'}
               </button>
               <button
                 type="button"
                 onClick={() => setEditingPkg(null)}
                 className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-medium"
               >
-                ביטול
+                {lang === 'en' ? 'Cancel' : 'ביטול'}
               </button>
             </div>
           </form>
@@ -1051,7 +1172,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
-                {editingComp.id ? 'עריכת רכיב הרכבה' : 'הוספת רכיב להרכבה אישית'}
+                {editingComp.id
+                  ? lang === 'en'
+                    ? 'Edit Builder Component'
+                    : 'עריכת רכיב הרכבה'
+                  : lang === 'en'
+                    ? 'Add Builder Component'
+                    : 'הוספת רכיב להרכבה אישית'}
               </h3>
               <button
                 type="button"
@@ -1063,7 +1190,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">שם הרכיב *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'Component Name (Hebrew) *' : 'שם הרכיב (עברית) *'}
+              </label>
               <input
                 type="text"
                 required
@@ -1073,9 +1202,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'English Name (Optional)' : 'שם באנגלית (אופציונלי)'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={editingComp.name_en || ''}
+                onChange={(e) => setEditingComp({ ...editingComp, name_en: e.target.value })}
+                placeholder="e.g. Pearl Cream Round Box"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] text-left"
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">קטגוריית הרכבה</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                  {lang === 'en' ? 'Builder Type' : 'קטגוריית הרכבה'}
+                </label>
                 <select
                   value={editingComp.type || 'addon'}
                   onChange={(e) =>
@@ -1086,13 +1231,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }
                   className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5]"
                 >
-                  <option value="box">קופסה</option>
-                  <option value="balloon">בלון</option>
-                  <option value="addon">תוספת למארז</option>
+                  <option value="box">{lang === 'en' ? 'Box' : 'קופסה'}</option>
+                  <option value="balloon">{lang === 'en' ? 'Balloon' : 'בלון'}</option>
+                  <option value="addon">{lang === 'en' ? 'Box Add-on' : 'תוספת למארז'}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">מחיר (₪) *</label>
+                <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                  {lang === 'en' ? 'Price (₪) *' : 'מחיר (₪) *'}
+                </label>
                 <input
                   type="number"
                   required
@@ -1108,7 +1255,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
-                תמונה ללא רקע לתצוגה המקדימה (קישור או העלאה)
+                {lang === 'en'
+                  ? 'Cutout Preview Image (URL or upload)'
+                  : 'תמונה ללא רקע לתצוגה המקדימה (קישור או העלאה)'}
               </label>
               <div className="flex gap-2">
                 <input
@@ -1119,7 +1268,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 />
                 <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/50 text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] cursor-pointer whitespace-nowrap">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>העלאה</span>
+                  <span>{lang === 'en' ? 'Upload' : 'העלאה'}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1141,7 +1290,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 onChange={(e) => setEditingComp({ ...editingComp, inStock: e.target.checked })}
                 className="w-4 h-4 accent-[#6B141A] dark:accent-[#D4AF37]"
               />
-              <span className="text-sm font-medium text-[#6B141A] dark:text-[#FDF8F5]">זמין במלאי</span>
+              <span className="text-sm font-medium text-[#6B141A] dark:text-[#FDF8F5]">
+                {lang === 'en' ? 'In Stock' : 'זמין במלאי'}
+              </span>
             </label>
 
             <div className="pt-2 flex gap-2.5">
@@ -1149,14 +1300,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 type="submit"
                 className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90"
               >
-                שמירה
+                {lang === 'en' ? 'Save' : 'שמירה'}
               </button>
               <button
                 type="button"
                 onClick={() => setEditingComp(null)}
                 className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-medium"
               >
-                ביטול
+                {lang === 'en' ? 'Cancel' : 'ביטול'}
               </button>
             </div>
           </form>
@@ -1172,11 +1323,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <form
             onSubmit={handleSaveShipping}
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#FFFFFF] dark:bg-[#2D0C10] w-full max-w-md rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
+            className="bg-[#FFFFFF] dark:bg-[#2D0C10] w-full max-w-md rounded-3xl border border-[#D4AF37]/60 p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_24px_60px_-14px_rgba(107,20,26,0.28)]"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
-                {editingShip.id ? 'עריכת אפשרות משלוח' : 'הוספת אפשרות משלוח'}
+                {editingShip.id
+                  ? lang === 'en'
+                    ? 'Edit Shipping Option'
+                    : 'עריכת אפשרות משלוח'
+                  : lang === 'en'
+                    ? 'Add Shipping Option'
+                    : 'הוספת אפשרות משלוח'}
               </h3>
               <button
                 type="button"
@@ -1188,7 +1345,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">שם המשלוח *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'Shipping Name (Hebrew) *' : 'שם המשלוח (עברית) *'}
+              </label>
               <input
                 type="text"
                 required
@@ -1200,7 +1359,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">עלות (₪) *</label>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'English Name (Optional)' : 'שם משלוח באנגלית (אופציונלי)'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={editingShip.name_en || ''}
+                onChange={(e) => setEditingShip({ ...editingShip, name_en: e.target.value })}
+                placeholder="e.g. Standard Doorstep Courier"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] text-left"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en' ? 'Price (₪) *' : 'עלות (₪) *'}
+              </label>
               <input
                 type="number"
                 required
@@ -1213,7 +1388,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
-                זמן אספקה מוצג ללקוח *
+                {lang === 'en'
+                  ? 'Delivery Estimate (Hebrew) *'
+                  : 'זמן אספקה מוצג ללקוח (עברית) *'}
               </label>
               <input
                 type="text"
@@ -1227,19 +1404,37 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-[#6B141A] dark:text-[#FDF8F5] mb-1">
+                {lang === 'en'
+                  ? 'English Delivery Estimate (Optional)'
+                  : 'זמן אספקה באנגלית (אופציונלי)'}
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                value={editingShip.deliveryDaysText_en || ''}
+                onChange={(e) =>
+                  setEditingShip({ ...editingShip, deliveryDaysText_en: e.target.value })
+                }
+                placeholder="e.g. Delivery within 3 business days"
+                className="w-full px-3.5 py-2.5 min-h-[42px] rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/50 text-sm text-[#6B141A] dark:text-[#FDF8F5] text-left"
+              />
+            </div>
+
             <div className="pt-2 flex gap-2.5">
               <button
                 type="submit"
                 className="flex-1 py-3 min-h-[46px] rounded-2xl bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#2D0C10] text-sm font-semibold hover:bg-[#821B22] dark:hover:opacity-90"
               >
-                שמירה
+                {lang === 'en' ? 'Save' : 'שמירה'}
               </button>
               <button
                 type="button"
                 onClick={() => setEditingShip(null)}
                 className="px-5 py-3 min-h-[46px] rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] text-[#6B141A] dark:text-[#FDF8F5] text-sm font-medium"
               >
-                ביטול
+                {lang === 'en' ? 'Cancel' : 'ביטול'}
               </button>
             </div>
           </form>

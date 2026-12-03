@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ShoppingBag,
@@ -15,6 +15,7 @@ import { PHOTO_ASSETS } from '../data/initialStoreData';
 import { BuilderComponent } from '../types/store';
 import { formatIsraeliPrice } from '../utils/formatters';
 import { OPEN_BOX_LAYERS } from '../utils/visualAssets';
+import { getLocalizedComponentName } from '../i18n/translations';
 
 interface CustomBuilderProps {
   onAddedToCart: () => void;
@@ -62,12 +63,23 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
   const [selectedBalloonId, setSelectedBalloonId] = useState<string>(
     () => availableBalloons[0]?.id ?? ''
   );
-  const [balloonText, setBalloonText] = useState<string>('מזל טוב אהובה');
+  const [balloonText, setBalloonText] = useState<string>(() =>
+    lang === 'en' ? QUICK_INSCRIPTIONS_EN[0] : QUICK_INSCRIPTIONS_HE[0]
+  );
   const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>(() =>
     availableAddons.slice(0, 2).map((a) => a.id)
   );
   const [greetingCard, setGreetingCard] = useState<string>('');
   const [hasAddedCustom, setHasAddedCustom] = useState(false);
+
+  // Sync default untouched phrase when switching Hebrew/English
+  useEffect(() => {
+    if (lang === 'en' && balloonText === QUICK_INSCRIPTIONS_HE[0]) {
+      setBalloonText(QUICK_INSCRIPTIONS_EN[0]);
+    } else if (lang === 'he' && balloonText === QUICK_INSCRIPTIONS_EN[0]) {
+      setBalloonText(QUICK_INSCRIPTIONS_HE[0]);
+    }
+  }, [lang, balloonText]);
 
   const selectedBox = useMemo(
     () => availableBoxes.find((b) => b.id === selectedBoxId) || availableBoxes[0],
@@ -107,24 +119,38 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
   const boxLayers = selectedBox ? OPEN_BOX_LAYERS[selectedBox.id] : undefined;
   const DirectionArrow = isRtl ? ArrowLeft : ArrowRight;
   const quickPhrases = lang === 'en' ? QUICK_INSCRIPTIONS_EN : QUICK_INSCRIPTIONS_HE;
+  const selectedBoxName = selectedBox ? getLocalizedComponentName(selectedBox, lang) : '';
 
   const handleAddCustomToCart = () => {
     if (!selectedBox) return;
+    const boxNameEn = getLocalizedComponentName(selectedBox, 'en');
+    const balloonNameEn = selectedBalloon
+      ? getLocalizedComponentName(selectedBalloon, 'en')
+      : 'No Balloon';
+
     addToCart({
       kind: 'custom',
-      title: lang === 'en' ? `Custom Box · ${selectedBox.name}` : `מארז אישי · ${selectedBox.name}`,
+      title: `מארז אישי · ${selectedBox.name}`,
+      title_en: `Custom Box · ${boxNameEn}`,
       unitPrice: totalPrice,
       quantity: 1,
       image: selectedBox.image,
       customDetails: {
         boxId: selectedBox.id,
         boxName: selectedBox.name,
+        boxName_en: boxNameEn,
         boxPrice: selectedBox.price,
         balloonId: selectedBalloon?.id || '',
-        balloonName: selectedBalloon?.name || (lang === 'en' ? 'No Balloon' : 'ללא בלון'),
+        balloonName: selectedBalloon?.name || 'ללא בלון',
+        balloonName_en: balloonNameEn,
         balloonPrice: selectedBalloon?.price || 0,
         balloonText: balloonText.trim(),
-        addons: selectedAddons.map((a) => ({ id: a.id, name: a.name, price: a.price })),
+        addons: selectedAddons.map((a) => ({
+          id: a.id,
+          name: a.name,
+          name_en: getLocalizedComponentName(a, 'en'),
+          price: a.price,
+        })),
         greetingCard: greetingCard.trim(),
       },
     });
@@ -243,29 +269,32 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
               </div>
 
               {greetingCard.trim().length > 0 && (
-                <div className="absolute bottom-[6%] left-[5%] z-30 bg-[#FFFFFF]/95 dark:bg-[#2D0C10]/95 border border-[#D4AF37] rounded-lg px-2 py-1 shadow-sm pointer-events-none">
+                <div className="absolute bottom-[6%] rtl:left-[5%] ltr:right-[5%] z-30 bg-[#FFFFFF]/95 dark:bg-[#2D0C10]/95 border border-[#D4AF37] rounded-lg px-2 py-1 shadow-sm pointer-events-none">
                   <span className="text-[10px] font-serif-luxury text-[#6B141A] dark:text-[#FDF8F5] whitespace-nowrap">
                     ✉ {t.builderGreetingAttached}
                   </span>
                 </div>
               )}
 
-              <div className="absolute top-2.5 right-2.5 z-30 bg-[#FFFFFF]/92 dark:bg-[#2D0C10]/92 backdrop-blur-sm border border-[#D4AF37]/60 rounded-xl px-3 py-1.5 shadow-sm">
+              <div className="absolute top-2.5 rtl:right-2.5 ltr:left-2.5 z-30 bg-[#FFFFFF]/92 dark:bg-[#2D0C10]/92 backdrop-blur-sm border border-[#D4AF37]/60 rounded-xl px-3 py-1.5 shadow-sm text-start">
                 <div className="text-[10px] text-[#8D3A40] dark:text-[#E8D5D7]">
                   {t.builderPriceBadge}
                 </div>
                 <div className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums leading-tight">
-                  {formatIsraeliPrice(totalPrice)}
+                  {formatIsraeliPrice(totalPrice, lang)}
                 </div>
               </div>
             </div>
 
-            <div className="hidden lg:flex items-center justify-between gap-3 pt-3 px-1 text-xs text-[#8D3A40] dark:text-[#E8D5D7]">
-              <span>
-                {selectedBox?.name} · {selectedAddons.length} {t.builderAddonsSummary}
+            <div
+              dir={isRtl ? 'rtl' : 'ltr'}
+              className="flex items-center justify-between gap-3 pt-2.5 sm:pt-3 px-1 text-xs text-[#8D3A40] dark:text-[#E8D5D7]"
+            >
+              <span className="truncate text-start">
+                {selectedBoxName} · {selectedAddons.length} {t.builderAddonsSummary}
               </span>
-              <span className="font-semibold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
-                {formatIsraeliPrice(totalPrice)}
+              <span className="font-semibold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums shrink-0">
+                {formatIsraeliPrice(totalPrice, lang)}
               </span>
             </div>
           </div>
@@ -290,6 +319,7 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {availableBoxes.map((box) => {
                 const isSelected = selectedBox?.id === box.id;
+                const boxLabel = getLocalizedComponentName(box, lang);
                 return (
                   <button
                     key={box.id}
@@ -303,20 +333,20 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                   >
                     <img
                       src={box.image}
-                      alt={box.name}
+                      alt={boxLabel}
                       referrerPolicy="no-referrer"
                       className="w-16 h-14 sm:w-24 sm:h-20 object-contain shrink-0"
                     />
                     <div className="flex-1 sm:text-center">
                       <div className="text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
-                        {box.name}
+                        {boxLabel}
                       </div>
                       <div className="text-xs font-bold text-[#B68F20] dark:text-[#D4AF37] mt-1 tabular-nums">
-                        {formatIsraeliPrice(box.price)}
+                        {formatIsraeliPrice(box.price, lang)}
                       </div>
                     </div>
                     {isSelected && (
-                      <span className="w-6 h-6 rounded-full bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:left-2.5">
+                      <span className="w-6 h-6 rounded-full bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:end-2.5">
                         <Check className="w-3.5 h-3.5" />
                       </span>
                     )}
@@ -343,6 +373,7 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
               {availableBalloons.map((balloon) => {
                 const isSelected = selectedBalloon?.id === balloon.id;
+                const balloonLabel = getLocalizedComponentName(balloon, lang);
                 return (
                   <button
                     key={balloon.id}
@@ -356,20 +387,20 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                   >
                     <img
                       src={balloon.image}
-                      alt={balloon.name}
+                      alt={balloonLabel}
                       referrerPolicy="no-referrer"
                       className="w-14 h-14 sm:w-20 sm:h-20 object-contain shrink-0"
                     />
                     <div className="flex-1 sm:text-center">
                       <div className="text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
-                        {balloon.name}
+                        {balloonLabel}
                       </div>
                       <div className="text-xs font-bold text-[#B68F20] dark:text-[#D4AF37] mt-1 tabular-nums">
-                        +{formatIsraeliPrice(balloon.price)}
+                        +{formatIsraeliPrice(balloon.price, lang)}
                       </div>
                     </div>
                     {isSelected && (
-                      <span className="w-6 h-6 rounded-full bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:left-2.5">
+                      <span className="w-6 h-6 rounded-full bg-[#6B141A] dark:bg-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A] flex items-center justify-center shrink-0 sm:absolute sm:top-2.5 sm:end-2.5">
                         <Check className="w-3.5 h-3.5" />
                       </span>
                     )}
@@ -429,6 +460,7 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {availableAddons.map((addon) => {
                 const isSelected = selectedAddonIds.includes(addon.id);
+                const addonLabel = getLocalizedComponentName(addon, lang);
                 return (
                   <button
                     key={addon.id}
@@ -442,18 +474,18 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                   >
                     <img
                       src={addon.image}
-                      alt={addon.name}
+                      alt={addonLabel}
                       referrerPolicy="no-referrer"
                       className="w-16 h-16 sm:w-20 sm:h-20 object-contain mb-2"
                     />
                     <div className="text-xs sm:text-sm font-semibold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
-                      {addon.name}
+                      {addonLabel}
                     </div>
                     <div className="text-xs font-bold text-[#B68F20] dark:text-[#D4AF37] mt-1 tabular-nums">
-                      +{formatIsraeliPrice(addon.price)}
+                      +{formatIsraeliPrice(addon.price, lang)}
                     </div>
                     <span
-                      className={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full flex items-center justify-center border transition-colors ${
+                      className={`absolute top-2.5 end-2.5 w-6 h-6 rounded-full flex items-center justify-center border transition-colors ${
                         isSelected
                           ? 'bg-[#6B141A] dark:bg-[#D4AF37] border-[#6B141A] dark:border-[#D4AF37] text-[#FDF8F5] dark:text-[#1F080A]'
                           : 'bg-[#FDF8F5] dark:bg-[#1F080A] border-[#D4AF37]/50 text-transparent'
@@ -497,7 +529,7 @@ export const CustomBuilder: React.FC<CustomBuilderProps> = ({ onAddedToCart }) =
                 {t.builderTotalLabel}
               </div>
               <div className="text-2xl font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
-                {formatIsraeliPrice(totalPrice)}
+                {formatIsraeliPrice(totalPrice, lang)}
               </div>
               {hasAddedCustom && (
                 <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#B68F20] dark:text-[#D4AF37]">

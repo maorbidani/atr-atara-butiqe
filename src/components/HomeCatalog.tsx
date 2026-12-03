@@ -19,7 +19,7 @@ import { CategoryId, ReadyPackage } from '../types/store';
 import { useStore } from '../context/StoreContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { formatIsraeliPrice } from '../utils/formatters';
-import { CATEGORY_EN } from '../i18n/translations';
+import { getLocalizedCategory, getLocalizedPackage } from '../i18n/translations';
 
 interface HomeCatalogProps {
   onOpenBuilder: () => void;
@@ -45,7 +45,7 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [budgetFilter, setBudgetFilter] = useState<BudgetFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [lastAddedTitle, setLastAddedTitle] = useState<string | null>(null);
+  const [lastAddedPkg, setLastAddedPkg] = useState<ReadyPackage | null>(null);
   const [addedPackageIds, setAddedPackageIds] = useState<Record<string, boolean>>({});
   const [quickViewPkg, setQuickViewPkg] = useState<ReadyPackage | null>(null);
 
@@ -57,10 +57,12 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
       if (budgetFilter === 'over-450' && pkg.price <= 450) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
-        if (
-          !pkg.name.toLowerCase().includes(q) &&
-          !pkg.description.toLowerCase().includes(q)
-        ) {
+        const loc = getLocalizedPackage(pkg, 'en');
+        const matchesHe =
+          pkg.name.toLowerCase().includes(q) || pkg.description.toLowerCase().includes(q);
+        const matchesEn =
+          loc.name.toLowerCase().includes(q) || loc.description.toLowerCase().includes(q);
+        if (!matchesHe && !matchesEn) {
           return false;
         }
       }
@@ -77,30 +79,27 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
   }, [store.packages, selectedCategory, budgetFilter, searchQuery, sortBy]);
 
   const activeCategoryMeta = CATEGORIES.find((c) => c.id === selectedCategory);
-  const displayCatName = activeCategoryMeta
-    ? lang === 'en'
-      ? CATEGORY_EN[activeCategoryMeta.id]?.name || activeCategoryMeta.name
-      : activeCategoryMeta.name
-    : t.allCollectionTitle;
-  const displayCatSubtitle = activeCategoryMeta
-    ? lang === 'en'
-      ? CATEGORY_EN[activeCategoryMeta.id]?.subtitle || activeCategoryMeta.subtitle
-      : activeCategoryMeta.subtitle
-    : '';
+  const localizedActiveCat = activeCategoryMeta
+    ? getLocalizedCategory(activeCategoryMeta, lang)
+    : null;
+  const displayCatName = localizedActiveCat ? localizedActiveCat.name : t.allCollectionTitle;
+  const displayCatSubtitle = localizedActiveCat ? localizedActiveCat.subtitle : '';
 
   const DirectionArrow = isRtl ? ArrowLeft : ArrowRight;
 
   const handleAddReadyPackage = (pkg: ReadyPackage) => {
     if (!pkg.inStock) return;
+    const enMeta = getLocalizedPackage(pkg, 'en');
     addToCart({
       kind: 'ready',
       title: pkg.name,
+      title_en: enMeta.name,
       unitPrice: pkg.price,
       quantity: 1,
       image: pkg.image,
       readyPackageId: pkg.id,
     });
-    setLastAddedTitle(pkg.name);
+    setLastAddedPkg(pkg);
     setAddedPackageIds((prev) => ({ ...prev, [pkg.id]: true }));
   };
 
@@ -148,9 +147,11 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
                 <Check className="w-4 h-4 text-[#D4AF37]" />
               </span>
               <div className="text-xs sm:text-sm text-[#6B141A] dark:text-[#FDF8F5]">
-                {lastAddedTitle ? (
+                {lastAddedPkg ? (
                   <>
-                    <span className="font-bold">&ldquo;{lastAddedTitle}&rdquo;</span>{' '}
+                    <span className="font-bold">
+                      &ldquo;{getLocalizedPackage(lastAddedPkg, lang).name}&rdquo;
+                    </span>{' '}
                     {t.addedBannerAdded} ·{' '}
                     <span className="tabular-nums font-semibold">
                       {t.totalItemsInCart} {cartCount} {t.itemsUnit}
@@ -207,8 +208,7 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
           {CATEGORIES.map((category) => {
             const IconComponent = CATEGORY_ICONS[category.iconName] || Heart;
             const isActive = selectedCategory === category.id;
-            const catLabel =
-              lang === 'en' ? CATEGORY_EN[category.id]?.name || category.name : category.name;
+            const catLabel = getLocalizedCategory(category, lang).name;
             return (
               <button
                 key={category.id}
@@ -354,9 +354,11 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
             {filteredPackages.map((pkg) => {
               const isAdded = Boolean(addedPackageIds[pkg.id]);
+              const locPkg = getLocalizedPackage(pkg, lang);
               return (
                 <article
                   key={pkg.id}
+                  dir={isRtl ? 'rtl' : 'ltr'}
                   className={`group bg-[#FFFFFF] dark:bg-[#2D0C10] rounded-2xl border border-[#D4AF37]/30 overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 shadow-[0_10px_28px_-14px_rgba(107,20,26,0.12)] dark:shadow-[0_10px_28px_-14px_rgba(31,8,10,0.65)] ${
                     !pkg.inStock ? 'opacity-70' : ''
                   }`}
@@ -368,7 +370,7 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
                   >
                     <img
                       src={pkg.image}
-                      alt={pkg.name}
+                      alt={locPkg.name}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
@@ -381,24 +383,24 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
                     )}
                   </button>
 
-                  <div className="p-4 flex flex-col flex-1">
+                  <div className="p-4 flex flex-col flex-1 text-start">
                     <button
                       type="button"
                       onClick={() => setQuickViewPkg(pkg)}
                       className="text-start"
                     >
                       <h4 className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] leading-snug line-clamp-1">
-                        {pkg.name}
+                        {locPkg.name}
                       </h4>
                     </button>
 
                     <p className="mt-1.5 text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] leading-relaxed line-clamp-2 flex-1">
-                      {pkg.description}
+                      {locPkg.description}
                     </p>
 
                     <div className="mt-4 pt-3 border-t border-[#F8EFEA] dark:border-[#D4AF37]/25 flex items-center justify-between gap-2">
                       <span className="text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
-                        {formatIsraeliPrice(pkg.price)}
+                        {formatIsraeliPrice(pkg.price, lang)}
                       </span>
 
                       <div className="flex items-center gap-1.5">
@@ -459,7 +461,7 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
             <div className="relative aspect-[4/3] bg-[#F8EFEA] dark:bg-[#3A1116]">
               <img
                 src={quickViewPkg.image}
-                alt={quickViewPkg.name}
+                alt={getLocalizedPackage(quickViewPkg, lang).name}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -472,17 +474,17 @@ export const HomeCatalog: React.FC<HomeCatalogProps> = ({ onOpenBuilder, onGoToC
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6">
+            <div className="p-6 text-start" dir={isRtl ? 'rtl' : 'ltr'}>
               <div className="flex items-start justify-between gap-4">
                 <h3 className="font-serif-luxury text-2xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
-                  {quickViewPkg.name}
+                  {getLocalizedPackage(quickViewPkg, lang).name}
                 </h3>
                 <span className="text-xl font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums shrink-0">
-                  {formatIsraeliPrice(quickViewPkg.price)}
+                  {formatIsraeliPrice(quickViewPkg.price, lang)}
                 </span>
               </div>
               <p className="mt-3 text-sm sm:text-base text-[#8D3A40] dark:text-[#E8D5D7] leading-relaxed">
-                {quickViewPkg.description}
+                {getLocalizedPackage(quickViewPkg, lang).description}
               </p>
 
               <div className="mt-6 flex flex-col sm:flex-row gap-3">

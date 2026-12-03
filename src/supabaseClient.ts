@@ -29,14 +29,26 @@ function resolveSupabaseAnonKey(): string {
 
 let supabaseInstance: SupabaseClient | null = null;
 
+const sessionStorageAdapter =
+  typeof window !== 'undefined' ? window.sessionStorage : undefined;
+
+const authConfig = {
+  auth: {
+    storage: sessionStorageAdapter,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+  },
+};
+
 try {
   const supabaseUrl = resolveSupabaseUrl();
   const supabaseAnonKey = resolveSupabaseAnonKey();
-  supabaseInstance = createClient(supabaseUrl, supabaseAnonKey);
+  supabaseInstance = createClient(supabaseUrl, supabaseAnonKey, authConfig);
 } catch (err) {
   console.warn('Supabase initialization failed, falling back to local mode:', err);
   try {
-    supabaseInstance = createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY);
+    supabaseInstance = createClient(FALLBACK_SUPABASE_URL, FALLBACK_SUPABASE_ANON_KEY, authConfig);
   } catch {
     supabaseInstance = null;
   }
@@ -45,4 +57,5 @@ try {
 export const supabase = supabaseInstance;
 export const STORE_TABLE = 'store_data';
 export const ORDERS_TABLE = 'orders';
+export const CUSTOMERS_TABLE = 'customers';
 export const MAIN_STORE_ROW_ID = 'main_store';

@@ -21,7 +21,11 @@ import { usePreferences } from '../context/PreferencesContext';
 import { OrderRecord, OrderStatus } from '../types/store';
 import { buildDeliveryConfirmUrl, formatIsraeliPrice } from '../utils/formatters';
 import { normalizePhoneDigits } from '../utils/validators';
-import { STATUS_LABELS_BI, translateShippingName } from '../i18n/translations';
+import {
+  getLocalizedCartItemDisplay,
+  STATUS_LABELS_BI,
+  translateShippingName,
+} from '../i18n/translations';
 import { DeliveryConfirmTarget } from './DeliveryConfirmModal';
 
 export type PersonalOrdersSection = 'active' | 'completed';
@@ -48,7 +52,7 @@ export const CustomerPersonalArea: React.FC<CustomerPersonalAreaProps> = ({
   recentlyCompletedOrderId,
   onOpenSmsConfirm,
 }) => {
-  const { orders, refreshOrders } = useStore();
+  const { store, orders, refreshOrders } = useStore();
   const { customer, isLoggedIn, openAuthModal, logoutCustomer, lang, t } =
     usePreferences();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -150,21 +154,38 @@ export const CustomerPersonalArea: React.FC<CustomerPersonalAreaProps> = ({
           <div>
             <h1 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#6B141A] dark:text-[#FDF8F5]">
               {t.personalTitle}
-              {customer.name ? ` · ${customer.name}` : ''}
+              {customer.username
+                ? ` · @${customer.username}`
+                : customer.name
+                ? ` · ${customer.name}`
+                : ''}
             </h1>
             <p className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">
               {t.personalSubtitle}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs sm:text-sm text-[#6B141A] dark:text-[#FDF8F5]">
+              {customer.username && (
+                <>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#6B141A] dark:text-[#D4AF37]">
+                    <User className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span dir="ltr">@{customer.username}</span>
+                  </span>
+                  <span className="text-[#D4AF37]">·</span>
+                </>
+              )}
               <span className="inline-flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span dir="ltr">{customer.email}</span>
               </span>
-              <span className="text-[#D4AF37]">·</span>
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <Smartphone className="w-3.5 h-3.5 text-[#D4AF37]" />
-                <span dir="ltr">{customer.phone}</span>
-              </span>
+              {customer.phone && (
+                <>
+                  <span className="text-[#D4AF37]">·</span>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <Smartphone className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span dir="ltr">{customer.phone}</span>
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -351,7 +372,7 @@ export const CustomerPersonalArea: React.FC<CustomerPersonalAreaProps> = ({
                       )}
 
                       <span className="text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
-                        {formatIsraeliPrice(order.total)}
+                        {formatIsraeliPrice(order.total, lang)}
                       </span>
                     </div>
                   </div>
@@ -468,48 +489,47 @@ export const CustomerPersonalArea: React.FC<CustomerPersonalAreaProps> = ({
 
                   {/* Items & Delivery Details */}
                   <div className="space-y-2.5">
-                    {order.items.map((item, idx) => (
-                      <div
-                        key={item.cartItemId || idx}
-                        className="rounded-2xl bg-[#F8EFEA]/70 dark:bg-[#3A1116]/70 border border-[#D4AF37]/25 p-3.5 space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5]">
-                          <span>
-                            {item.title}{' '}
-                            <span className="text-xs font-normal opacity-80 tabular-nums">
-                              (×{item.quantity})
+                    {order.items.map((item, idx) => {
+                      const locItem = getLocalizedCartItemDisplay(item, store, lang);
+                      return (
+                        <div
+                          key={item.cartItemId || idx}
+                          className="rounded-2xl bg-[#F8EFEA]/70 dark:bg-[#3A1116]/70 border border-[#D4AF37]/25 p-3.5 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5]">
+                            <span>
+                              {locItem.title}{' '}
+                              <span className="text-xs font-normal opacity-80 tabular-nums">
+                                (×{item.quantity})
+                              </span>
                             </span>
-                          </span>
-                          <span className="tabular-nums">
-                            {formatIsraeliPrice(item.unitPrice * item.quantity)}
-                          </span>
-                        </div>
-
-                        {item.customDetails && (
-                          <div className="text-xs text-[#8D3A40] dark:text-[#E8D5D7] space-y-1">
-                            <div>
-                              {item.customDetails.boxName}
-                              {item.customDetails.balloonName
-                                ? ` · ${item.customDetails.balloonName}`
-                                : ''}
-                            </div>
-                            {item.customDetails.balloonText && (
-                              <div className="inline-flex items-center gap-1.5 text-[#6B141A] dark:text-[#D4AF37] font-semibold">
-                                <Sparkles className="w-3.5 h-3.5" />
-                                <span className="font-calligraphy text-sm">
-                                  &ldquo;{item.customDetails.balloonText}&rdquo;
-                                </span>
-                              </div>
-                            )}
-                            {item.customDetails.addons.length > 0 && (
-                              <div>
-                                {item.customDetails.addons.map((a) => a.name).join(' · ')}
-                              </div>
-                            )}
+                            <span className="tabular-nums">
+                              {formatIsraeliPrice(item.unitPrice * item.quantity, lang)}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    ))}
+
+                          {item.customDetails && (
+                            <div className="text-xs text-[#8D3A40] dark:text-[#E8D5D7] space-y-1">
+                              <div>
+                                {locItem.boxName}
+                                {locItem.balloonName ? ` · ${locItem.balloonName}` : ''}
+                              </div>
+                              {item.customDetails.balloonText && (
+                                <div className="inline-flex items-center gap-1.5 text-[#6B141A] dark:text-[#D4AF37] font-semibold">
+                                  <Sparkles className="w-3.5 h-3.5" />
+                                  <span className="font-calligraphy text-sm">
+                                    &ldquo;{item.customDetails.balloonText}&rdquo;
+                                  </span>
+                                </div>
+                              )}
+                              {locItem.addons.length > 0 && (
+                                <div>{locItem.addons.map((a) => a.name).join(' · ')}</div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div className="text-xs text-[#8D3A40] dark:text-[#E8D5D7] flex flex-wrap gap-x-4 gap-y-1 pt-1">

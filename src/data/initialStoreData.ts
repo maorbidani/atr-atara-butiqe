@@ -13,37 +13,49 @@ export const CATEGORIES: Category[] = [
   {
     id: 'anniversary',
     name: 'ימי נישואין ואהבה',
+    name_en: 'Anniversaries & Love',
     subtitle: 'רומנטיקה יוקרתית בניחוח אישי',
+    subtitle_en: 'Romantic luxury crafted with care',
     iconName: 'Heart',
   },
   {
     id: 'birthday',
     name: 'ימי הולדת',
+    name_en: 'Birthdays',
     subtitle: 'רגעים שמחים בעיצוב בלתי נשכח',
+    subtitle_en: 'Joyful moments in unforgettable design',
     iconName: 'Cake',
   },
   {
     id: 'newborn',
     name: 'יולדת',
+    name_en: 'New Mom & Baby',
     subtitle: 'רכות מפנקת לאם ולתינוק',
+    subtitle_en: 'Soft pampering for mother and newborn',
     iconName: 'Baby',
   },
   {
     id: 'brit',
     name: 'ברית/ה',
+    name_en: 'Brit / Brita',
     subtitle: 'קבלת פנים חגיגית ומרגשת',
+    subtitle_en: 'Festive & heartwarming welcome gifts',
     iconName: 'Sparkles',
   },
   {
     id: 'barmitzvah',
     name: 'בר/בת מצווה',
+    name_en: 'Bar / Bat Mitzvah',
     subtitle: 'מתנות בוגרות ומלאות סטייל',
+    subtitle_en: 'Mature and stylish celebration boxes',
     iconName: 'Crown',
   },
   {
     id: 'wedding',
     name: 'חתונה',
+    name_en: 'Weddings',
     subtitle: 'מארזי יוקרה לזוג המאושר',
+    subtitle_en: 'Haute gift boxes for the happy couple',
     iconName: 'Gem',
   },
 ];
@@ -53,7 +65,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-1',
     name: 'מארז אהבה בורדו וזהב',
+    name_en: 'Burgundy & Gold Love Box',
     description: 'קופסת קטיפה בורדו עם שמפניה רוזה, פררו רושה וזר ורדים ריחני.',
+    description_en: 'Velvet burgundy box with rosé champagne, Ferrero Rocher chocolates, and fragrant roses.',
     price: 440,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.burgundyBox,
@@ -62,7 +76,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-2',
     name: 'סוד הרומנטיקה של עטרה',
+    name_en: "Atara's Secret of Romance",
     description: 'מארז שמנת עם נר וניל יוקרתי, מקרונים צרפתיים וכרטיס ברכה חתום בזהב.',
+    description_en: 'Pearl cream box featuring a luxury vanilla candle, French macarons, and a gold-sealed card.',
     price: 320,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.defaultBox,
@@ -71,7 +87,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-3',
     name: 'קופסת הלבבות הנצחית',
+    name_en: 'Eternal Hearts Gift Box',
     description: 'סידור ורדי משי ושוקולד בלגי עטופים בסרט סאטן שמפניה.',
+    description_en: 'Silk rose arrangement and artisan Belgian chocolates wrapped in champagne satin ribbon.',
     price: 290,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.defaultBox,
@@ -80,7 +98,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-4',
     name: 'דואט רוזה ושוקולד פרימיום',
+    name_en: 'Rosé & Chocolate Premium Duet',
     description: 'יין רוזה בוטיק לצד מבחר פרלינים מובחרים וזוג כוסות קריסטל.',
+    description_en: 'Boutique rosé wine paired with gourmet pralines and a pair of crystal flutes.',
     price: 520,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.burgundyBox,
@@ -89,7 +109,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-5',
     name: 'לחיים לאהבה שלנו',
+    name_en: 'Cheers to Our Love Box',
     description: 'מארז זוגי חגיגי עם בקבוק קאווה, נרות ריחניים וסידור פרחים עדין.',
+    description_en: 'Festive couple keepsake with cava bottle, scented candles, and delicate florals.',
     price: 380,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.burgundyBox,
@@ -98,7 +120,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-6',
     name: 'ניחוח פריזאי זוגי',
+    name_en: 'Parisian Couple Scent Box',
     description: 'קופסת פנינה אלגנטית עם מקרונים, בושם חלל יוקרתי וורדים ורודים.',
+    description_en: 'Elegant pearl keepsake box with macarons, luxury room mist, and pastel pink roses.',
     price: 360,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.defaultBox,
@@ -107,7 +131,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-7',
     name: 'אוצר אהבה קטיפתי',
+    name_en: 'Velvet Love Treasure',
     description: 'מארז הדגל הרומנטי הכולל שמפניה, פררו רושה ודובי מעוצב.',
+    description_en: 'Our flagship romantic box with champagne, Ferrero Rocher, and a designer plush teddy.',
     price: 590,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.burgundyBox,
@@ -116,7 +142,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-8',
     name: 'פינוק של בוקר אוהב',
+    name_en: 'Romantic Morning Indulgence',
     description: 'מארז מתוקים צרפתיים, חליטות תה בוטיק וספלי פורצלן מוזהבים.',
+    description_en: 'French patisserie treats, boutique loose-leaf teas, and gold-trimmed porcelain mugs.',
     price: 265,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.defaultBox,
@@ -125,7 +153,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-9',
     name: 'תשוקה בשמפניה',
+    name_en: 'Champagne Passion Box',
     description: 'מארז מינימליסטי יוקרתי עם יין מבעבע ושוקולד מריר עם פטל.',
+    description_en: 'Minimalist luxury gift box with sparkling wine and raspberry dark chocolate.',
     price: 310,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.burgundyBox,
@@ -134,7 +164,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'ann-10',
     name: 'לנצח יחד – מהדורת זהב',
+    name_en: 'Forever Together – Gold Edition',
     description: 'חגיגת נישואין מפוארת עם מסגרת לתמונה, נר יוקרה ושוקולדים.',
+    description_en: 'Grand anniversary gift featuring a photo frame, luxury candle, and artisan chocolates.',
     price: 475,
     categoryId: 'anniversary',
     image: PHOTO_ASSETS.defaultBox,
@@ -145,7 +177,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-1',
     name: 'מזל טוב בניחוח בוטיק',
+    name_en: 'Boutique Birthday Wishes',
     description: 'קופסה עגולה מעוצבת עם בלון כוכב זהב, מקרונים ושוקולד פררו רושה.',
+    description_en: 'Curated round gift box with gold star balloon, macarons, and Ferrero Rocher.',
     price: 280,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.defaultBox,
@@ -154,7 +188,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-2',
     name: 'מסיבת שמפניה וזהב',
+    name_en: 'Champagne & Gold Celebration',
     description: 'יין מבעבע חגיגי, כוס מעוצבת, ורדים ופרלינים איכותיים.',
+    description_en: 'Celebratory sparkling wine, designer flute, fresh roses, and luxury pralines.',
     price: 420,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.burgundyBox,
@@ -163,7 +199,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-3',
     name: 'חלום מתוק של יום הולדת',
+    name_en: 'Sweet Birthday Dream Box',
     description: 'מארז קלאסי של שוקולדים, עוגיות בוטיק ונר חגיגי ריחני.',
+    description_en: 'Classic birthday box of chocolates, boutique butter cookies, and a scented candle.',
     price: 230,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.defaultBox,
@@ -172,7 +210,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-4',
     name: 'מלכת היום – מארז ספא ופינוק',
+    name_en: 'Queen of the Day – Spa Box',
     description: 'קרם גוף יוקרתי, מפיץ ריח, מגבת רכה ושוקולד חלב אגוזים.',
+    description_en: 'Velvet body cream, home reed diffuser, plush towel, and hazelnut milk chocolate.',
     price: 390,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.defaultBox,
@@ -181,7 +221,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-5',
     name: 'יומולדת בסטייל רוז-גולד',
+    name_en: 'Rose-Gold Style Birthday',
     description: 'בקבוק רוזה, סידור ורדים פסטלי ומאג תרמי ממותג בזהב.',
+    description_en: 'Rosé bottle, pastel rose arrangement, and gold-accented insulated tumbler.',
     price: 460,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.burgundyBox,
@@ -190,7 +232,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-6',
     name: 'ברכה מתוקה ומפתיעה',
+    name_en: 'Sweet Surprise Greeting Box',
     description: 'קופסת מתנה אלגנטית עם מבחר שוקולדים גורמה וכרטיס מעוצב.',
+    description_en: 'Elegant gift box filled with gourmet chocolates and a bespoke gold-foil card.',
     price: 195,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.defaultBox,
@@ -199,7 +243,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-7',
     name: 'יום הולדת VIP מושלם',
+    name_en: 'Ultimate VIP Birthday Box',
     description: 'השילוב המנצח: יין בוטיק, פררו רושה, דובי פרווה וסידור פרחים.',
+    description_en: 'Boutique wine, Ferrero Rocher chocolates, plush teddy bear, and floral arrangement.',
     price: 540,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.burgundyBox,
@@ -208,7 +254,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-8',
     name: 'חגיגת מקרונים ופסטל',
+    name_en: 'Pastel Macaron Celebration',
     description: 'טעמי מקרונים צרפתיים, תה פרחוני ונר קולקציה בעיצוב אישי.',
+    description_en: 'Assorted French macarons, floral artisan tea, and a signature collection candle.',
     price: 270,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.defaultBox,
@@ -217,7 +265,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-9',
     name: 'זוהר של שמחה',
+    name_en: 'Radiant Joy Luxury Box',
     description: 'מארז בורדו עשיר לחוגגים גדולים עם יין אדום מובחר ופרלינים.',
+    description_en: 'Rich burgundy box with fine aged red wine and handcrafted chocolate pralines.',
     price: 495,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.burgundyBox,
@@ -226,7 +276,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bday-10',
     name: 'הפתעה עגולה ומרגשת',
+    name_en: 'Heartwarming Round Surprise',
     description: 'קופסה עגולה קשורה בסרט משי שמפניה מלאה בכל טוב.',
+    description_en: 'Round keepsake box tied with champagne silk ribbon, brimming with boutique treats.',
     price: 340,
     categoryId: 'birthday',
     image: PHOTO_ASSETS.defaultBox,
@@ -237,7 +289,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-1',
     name: 'ברוך הבא קטנטן – מארז רכות',
+    name_en: 'Welcome Little One – Softness Box',
     description: 'סלסלת יוקרה עם דובי פרווה רך, שמיכת קשמיר ונעלי סריג לתינוק.',
+    description_en: 'Luxury hamper with plush teddy bear, cashmere baby blanket, and knitted booties.',
     price: 390,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -246,7 +300,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-2',
     name: 'פינוק מפואר לאמא החדשה',
+    name_en: 'New Mom Luxury Pampering',
     description: 'מארז מרגיע ליולדת הכולל שמן גוף טבעי, חליטת הנקה ושוקולד איכותי.',
+    description_en: 'Soothing gift box for new mothers with natural body oil, herbal tea, and fine chocolates.',
     price: 350,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.defaultBox,
@@ -255,7 +311,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-3',
     name: 'חלום של תינוק – פנינה ופסטל',
+    name_en: 'Baby Dream – Pearl & Pastel',
     description: 'בגד גוף כותנה אורגנית, חיתול טטרה מוסלין ורעשן עץ מעוצב.',
+    description_en: 'Organic cotton bodysuit, soft muslin swaddle, and handcrafted wooden baby rattle.',
     price: 310,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -264,7 +322,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-4',
     name: 'חיבוק ראשון של עטרה',
+    name_en: "Atara's First Embrace",
     description: 'דובי פרווה פרימיום, שמיכת קיץ עדינה וסידור פרחים מרגש ליולדת.',
+    description_en: 'Premium plush teddy bear, lightweight baby blanket, and fresh blooms for mom.',
     price: 440,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -273,7 +333,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-5',
     name: 'מזל טוב לאמא וליילוד',
+    name_en: 'Congratulations Mom & Baby',
     description: 'שילוב של פינוק מתוק לאם ומוצרי כותנה מובחרים לבייבי.',
+    description_en: 'Sweet treats for mom paired with premium combed-cotton newborn essentials.',
     price: 480,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -282,7 +344,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-6',
     name: 'מארז בייבי שמפניה',
+    name_en: 'Champagne Baby Gift Set',
     description: 'סלסלה קלועה עם שמיכה ורודה, גרבי סריג וכרטיס ברכה מהודר.',
+    description_en: 'Woven basket featuring a soft pastel blanket, knit socks, and luxury greeting card.',
     price: 295,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -291,7 +355,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-7',
     name: 'קסם הלידה המושלם',
+    name_en: 'Magic of Birth Gift Box',
     description: 'קופסת פנינה עם נר מרגיע ליולדת, מקרונים ובובת דובי רכה.',
+    description_en: 'Pearl cream box with calming candle for mom, macarons, and soft plush teddy.',
     price: 375,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.defaultBox,
@@ -300,7 +366,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-8',
     name: 'תיבה ראשונה לתינוק',
+    name_en: 'Baby First Keepsake Trunk',
     description: 'מוצרי טקסטיל 100% כותנה מצרית במארז קשיח לשמירת מזכרות.',
+    description_en: '100% Egyptian cotton baby layette presented in a rigid memory keepsake box.',
     price: 420,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -309,7 +377,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-9',
     name: 'בוקר רגוע ליולדת',
+    name_en: 'Calm Morning for New Mom',
     description: 'תרמוס תה אלגנטי, עוגיות חמאה צרפתיות ושמיכת בייבי מפנקת.',
+    description_en: 'Elegant tea tumbler, French butter sablés, and a cozy newborn blanket.',
     price: 335,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -318,7 +388,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'new-10',
     name: 'רויאל בייבי קולקשן',
+    name_en: 'Royal Baby Collection',
     description: 'מארז הענק שלנו ליולדת עם סט לבוש, שמיכה, דובי ושוקולדים.',
+    description_en: 'Our grand newborn collection with outfit set, blanket, teddy bear, and chocolates.',
     price: 580,
     categoryId: 'newborn',
     image: PHOTO_ASSETS.babyBox,
@@ -329,7 +401,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-1',
     name: 'חגיגת ברית/ה בקלאס',
+    name_en: 'Classic Brit / Brita Celebration',
     description: 'מארז ברכה מפואר עם דובי פרווה, שמיכת פסטל ושוקולדים מוזהבים.',
+    description_en: 'Grand blessing gift with plush teddy bear, pastel blanket, and gold chocolates.',
     price: 360,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -338,7 +412,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-2',
     name: 'תיבת הברכות הקטנה',
+    name_en: 'Little Box of Blessings',
     description: 'קופסה מהודרת עם בגד גוף חגיגי, סיכת תינוק וזהב ושוקולד פררו.',
+    description_en: 'Ornate box with festive bodysuit, gold baby pin charm, and Ferrero Rocher treats.',
     price: 290,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -347,7 +423,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-3',
     name: 'אוצר חדש במשפחה',
+    name_en: 'New Family Treasure Box',
     description: 'סלסלת מתנה יוקרתית לרגל הברית או הבריתה עם סט טקסטיל מלא.',
+    description_en: 'Luxury Brit / Brita gift basket featuring a complete cotton baby textile set.',
     price: 430,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -356,7 +434,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-4',
     name: 'מזל טוב נסיך / נסיכה',
+    name_en: 'Mazal Tov Little Prince / Princess',
     description: 'שילוב חגיגי של שמפניה להורים ובובת חבק רכה לרך הנולד.',
+    description_en: 'Festive pairing of champagne for proud parents and a soft lovey plush for baby.',
     price: 460,
     categoryId: 'brit',
     image: PHOTO_ASSETS.defaultBox,
@@ -365,7 +445,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-5',
     name: 'פינוק של ברכה ושמחה',
+    name_en: 'Joy & Blessing Boutique Box',
     description: 'קופסת שמנת עם סרט זהב, מקרונים צבעוניים וכובע כותנה לתינוק.',
+    description_en: 'Cream box with gold ribbon, pastel French macarons, and soft cotton newborn cap.',
     price: 250,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -374,7 +456,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-6',
     name: 'זוהר של ראשית החיים',
+    name_en: 'Glow of New Beginnings',
     description: 'סט קטיפה לבייבי לצד נר אווירה יוקרתי להורים המאושרים.',
+    description_en: 'Soft velvet baby ensemble alongside a luxury scented candle for the parents.',
     price: 345,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -383,7 +467,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-7',
     name: 'מארז שם וברכה',
+    name_en: 'Personalized Name & Blessing Box',
     description: 'מארז חגיגי המותאם אישית עם חריטת שם על שלט עץ מעוצב.',
+    description_en: 'Custom celebration box featuring an engraved wooden baby name plaque.',
     price: 395,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -392,7 +478,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-8',
     name: 'טוהר של התחלה',
+    name_en: 'Pure Beginnings Gift Box',
     description: 'מארז לבן-שמנת רגוע עם מגבת קפוצ׳ון רכה ומברשת שיער מעץ טבעי.',
+    description_en: 'Serene cream-white set with hooded baby towel and natural wooden hairbrush.',
     price: 325,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -401,7 +489,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-9',
     name: 'דואו מתיקות ושמפניה',
+    name_en: 'Sweetness & Champagne Duet',
     description: 'יין מבעבע להרמת כוסית לצד חבילת דובי וגרבי סריג מתוקות.',
+    description_en: 'Sparkling wine for a celebratory toast paired with teddy bear and knit socks.',
     price: 490,
     categoryId: 'brit',
     image: PHOTO_ASSETS.defaultBox,
@@ -410,7 +500,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'brit-10',
     name: 'המארז המלכותי לברית/ה',
+    name_en: 'The Royal Brit / Brita Trunk',
     description: 'מארז יוקרה ענק הכולל שמיכה, סט בגדים, צעצוע התפתחות ופרלינים.',
+    description_en: 'Grand heirloom box with blanket, outfit set, developmental toy, and pralines.',
     price: 560,
     categoryId: 'brit',
     image: PHOTO_ASSETS.babyBox,
@@ -421,7 +513,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-1',
     name: 'גיל מצוות בסטייל זהב',
+    name_en: 'Gold-Style Mitzvah Celebration',
     description: 'מארז בוגר ומרהיב עם מארז פררו רושה, בלון כוכב וצמיד מעוצב.',
+    description_en: 'Stylish coming-of-age box with Ferrero Rocher, star balloon, and designer bracelet.',
     price: 320,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.defaultBox,
@@ -430,7 +524,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-2',
     name: 'נסיכת הבת מצווה',
+    name_en: 'Bat Mitzvah Princess Box',
     description: 'קופסה ורודה-שמנת עם נר ריחני, מקרונים ומארז טיפוח עדין לנערות.',
+    description_en: 'Pastel pink & cream box with scented candle, macarons, and teen self-care treats.',
     price: 370,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.defaultBox,
@@ -439,7 +535,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-3',
     name: 'כוכב הערב – בר מצווה VIP',
+    name_en: 'Star of the Evening – Bar Mitzvah VIP',
     description: 'מארז בורדו קטיפה עם גאדג׳ט ממותג, שוקולדים יוקרתיים וברכה מהודרת.',
+    description_en: 'Velvet burgundy box with sleek tech accessory, fine chocolates, and engraved card.',
     price: 410,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.burgundyBox,
@@ -448,7 +546,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-4',
     name: 'חגיגת 12 / 13 מוזהבת',
+    name_en: 'Golden 12 / 13 Celebration',
     description: 'מארז חטיפי גורמה מתוקים, פחית שתייה נוצצת ובקבוק תרמי ממותג.',
+    description_en: 'Sweet gourmet treats, sparkling refreshment, and custom insulated tumbler.',
     price: 275,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.defaultBox,
@@ -457,7 +557,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-5',
     name: 'אור של בגרות והצלחה',
+    name_en: 'Light of Growth & Success',
     description: 'יומן מעוצב בכריכת דמוי עור שמנת, עט זהב ופרלינים בלגיים.',
+    description_en: 'Cream leatherette journal, brushed gold pen, and Belgian chocolate pralines.',
     price: 295,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.defaultBox,
@@ -466,7 +568,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-6',
     name: 'זוהר רוז-גולד לבת מצווה',
+    name_en: 'Rose-Gold Bat Mitzvah Glow',
     description: 'תיק איפור/אקססוריז אלגנטי, זר פרחים וורדים ומארז מתוק.',
+    description_en: 'Chic accessories pouch, fresh rose bouquet, and artisan sweet assortment.',
     price: 435,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.defaultBox,
@@ -475,7 +579,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-7',
     name: 'סט מסיבת כוכבים',
+    name_en: 'Star Party Luxury Set',
     description: 'מארז צעיר ואופנתי עם רמקול נייד מעוצב ושוקולדים מובחרים.',
+    description_en: 'Trendy gift box featuring a sleek wireless speaker and gourmet chocolates.',
     price: 480,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.burgundyBox,
@@ -484,7 +590,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-8',
     name: 'מתוק לדרך החדשה',
+    name_en: 'Sweet Journey Ahead Box',
     description: 'קופסת מתנה קומפקטית ומרשימה מלאה בשוקולדים וסוכריות בוטיק.',
+    description_en: 'Compact keepsake gift box filled with boutique chocolates and confections.',
     price: 215,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.defaultBox,
@@ -493,7 +601,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-9',
     name: 'יוקרה צעירה בעיצוב אישי',
+    name_en: 'Custom Youth Luxury Box',
     description: 'ספל ממותג בשם, נר ריחני ואוסף מתוקים צרפתיים.',
+    description_en: 'Monogrammed mug, luxury fragrance candle, and French patisserie sweets.',
     price: 340,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.defaultBox,
@@ -502,7 +612,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'bar-10',
     name: 'גראנד מצווה של עטרה',
+    name_en: "Atara's Grand Mitzvah Box",
     description: 'קופסת ענק חגיגית עם מתנה מרכזית, פרחים, מקרונים וכרטיס חרוט.',
+    description_en: 'Oversized festive gift box with centerpiece gift, blooms, macarons, and gold card.',
     price: 550,
     categoryId: 'barmitzvah',
     image: PHOTO_ASSETS.burgundyBox,
@@ -513,7 +625,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-1',
     name: 'חתן וכלה – מארז שמפניה מלכותי',
+    name_en: 'Bride & Groom – Royal Champagne',
     description: 'שמפניה רוזה צרפתית, זוג גביעי זהב וסידור ורדים לבנים ופסטל.',
+    description_en: 'French rosé champagne, pair of gold-rimmed flutes, and white-and-pastel roses.',
     price: 620,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.burgundyBox,
@@ -522,7 +636,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-2',
     name: 'מזל טוב לזוג המאושר',
+    name_en: 'Congratulations Happy Couple',
     description: 'קופסת פנינה לבנה-זהב עם מגבות רקומות, נר יוקרתי ופרלינים.',
+    description_en: 'Pearl gold gift box with embroidered towels, luxury candle, and chocolate pralines.',
     price: 490,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.defaultBox,
@@ -531,7 +647,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-3',
     name: 'בוקר של אחרי החתונה',
+    name_en: 'Morning After the Wedding',
     description: 'זוג חלוקי סאטן רכים, מקרונים פריזאיים ובקבוק יין מבעבע.',
+    description_en: 'Pair of soft satin robes, Parisian macarons, and celebratory sparkling wine.',
     price: 690,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.defaultBox,
@@ -540,7 +658,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-4',
     name: 'אהבה עטופה בזהב',
+    name_en: 'Love Wrapped in Gold',
     description: 'מארז בורדו קטיפתי עם יין אדום מיושן, שוקולדים מובחרים וכרטיס ברכה.',
+    description_en: 'Velvet burgundy chest with vintage red wine, gourmet chocolates, and keepsake card.',
     price: 460,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.burgundyBox,
@@ -549,7 +669,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-5',
     name: 'ברכת הבית והזוגיות',
+    name_en: 'Home & Couple Blessing Box',
     description: 'פמוטי קריסטל וזהב, מפיץ ריח חלל יוקרתי ומבחר שוקולדים.',
+    description_en: 'Crystal & gold candlesticks, signature home diffuser, and artisan chocolates.',
     price: 530,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.defaultBox,
@@ -558,7 +680,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-6',
     name: 'ירח דבש בניחוח ורדים',
+    name_en: 'Rose-Scented Honeymoon Box',
     description: 'מארז טיפוח זוגי, שמני עיסוי יוקרתיים וורדים ריחניים.',
+    description_en: 'Romantic couple spa set with aromatic massage oils and fragrant rose petals.',
     price: 440,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.defaultBox,
@@ -567,7 +691,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-7',
     name: 'קולקציית הכלה והחתן',
+    name_en: 'The Bride & Groom Collection',
     description: 'מארז אלגנטי בשמנת ורוז-גולד המושלם לשליחה לסוויטת הכלולות.',
+    description_en: 'Cream & rose-gold luxury ensemble tailored for the bridal wedding suite.',
     price: 580,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.burgundyBox,
@@ -576,7 +702,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-8',
     name: 'טוסט לאהבה נצחית',
+    name_en: 'Toast to Eternal Love',
     description: 'בקבוק שמפניה פרמיום לצד קופסת פררו רושה וזהב מוברש.',
+    description_en: 'Premium champagne paired with Ferrero Rocher selection and brushed-gold accents.',
     price: 410,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.burgundyBox,
@@ -585,7 +713,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-9',
     name: 'פינוק זוגי בסוויטה',
+    name_en: 'Bridal Suite Indulgence',
     description: 'זר פרחי משי מעוצב, שוקולד גורמה ונרות אווירה ריחניים.',
+    description_en: 'Curated silk floral bouquet, gourmet chocolates, and scented ambiance candles.',
     price: 370,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.defaultBox,
@@ -594,7 +724,9 @@ export const INITIAL_PACKAGES: ReadyPackage[] = [
   {
     id: 'wed-10',
     name: 'אטלייה חתונה גראנד',
+    name_en: 'Atelier Wedding Grand',
     description: 'מארז הדגל לחתונות – שילוב של פרחים, שמפניה, מגבות ושוקולד בלגי.',
+    description_en: 'Flagship wedding chest uniting blooms, champagne, monogrammed towels & Belgian truffles.',
     price: 750,
     categoryId: 'wedding',
     image: PHOTO_ASSETS.burgundyBox,
@@ -607,6 +739,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'box-cream',
     name: 'קופסה עגולה שמנת פנינה',
+    name_en: 'Pearl Cream Round Box',
     type: 'box',
     price: 120,
     image: LAYER_ASSETS.boxCream,
@@ -615,6 +748,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'box-pink',
     name: 'קופסה עגולה ורוד פסטל',
+    name_en: 'Pastel Pink Round Box',
     type: 'box',
     price: 130,
     image: LAYER_ASSETS.boxPink,
@@ -623,6 +757,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'box-burgundy',
     name: 'קופסה עגולה בורדו קטיפה',
+    name_en: 'Velvet Burgundy Round Box',
     type: 'box',
     price: 145,
     image: LAYER_ASSETS.boxBurgundy,
@@ -632,6 +767,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'balloon-heart-rosegold',
     name: 'בלון לב רוז-גולד',
+    name_en: 'Rose-Gold Heart Balloon',
     type: 'balloon',
     price: 45,
     image: LAYER_ASSETS.balloonHeartRoseGold,
@@ -641,6 +777,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'balloon-star-gold',
     name: 'בלון כוכב זהב שמפניה',
+    name_en: 'Champagne Gold Star Balloon',
     type: 'balloon',
     price: 45,
     image: LAYER_ASSETS.balloonStarGold,
@@ -650,6 +787,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'balloon-clear-confetti',
     name: 'בלון שקוף עם קונפטי זהב ורוד',
+    name_en: 'Clear Rose-Gold Confetti Balloon',
     type: 'balloon',
     price: 55,
     image: LAYER_ASSETS.balloonClearConfetti,
@@ -660,6 +798,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'addon-teddy',
     name: 'דובי פרווה רך עם סרט זהב',
+    name_en: 'Plush Teddy Bear with Gold Ribbon',
     type: 'addon',
     price: 79,
     image: LAYER_ASSETS.addonTeddy,
@@ -669,6 +808,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'addon-ferrero',
     name: 'מארז פררו רושה ופרלינים',
+    name_en: 'Ferrero Rocher & Pralines Box',
     type: 'addon',
     price: 65,
     image: LAYER_ASSETS.addonFerrero,
@@ -678,6 +818,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'addon-roses',
     name: 'סידור ורדים טריים בורדו-פסטל',
+    name_en: 'Fresh Burgundy-Pastel Roses',
     type: 'addon',
     price: 95,
     image: LAYER_ASSETS.addonRoses,
@@ -687,6 +828,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'addon-wine',
     name: 'בקבוק יין רוזה / שמפניה בוטיק',
+    name_en: 'Boutique Rosé Wine / Champagne',
     type: 'addon',
     price: 115,
     image: LAYER_ASSETS.addonWine,
@@ -696,6 +838,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'addon-candle',
     name: 'נר אווירה יוקרתי וניל-שמפניה',
+    name_en: 'Luxury Vanilla-Champagne Candle',
     type: 'addon',
     price: 69,
     image: LAYER_ASSETS.addonCandle,
@@ -705,6 +848,7 @@ export const INITIAL_BUILDER_COMPONENTS: BuilderComponent[] = [
   {
     id: 'addon-macarons',
     name: 'מארז מקרונים צרפתיים',
+    name_en: 'French Macarons Gift Box',
     type: 'addon',
     price: 75,
     image: LAYER_ASSETS.addonMacarons,
@@ -717,20 +861,26 @@ export const INITIAL_SHIPPING_OPTIONS: ShippingOption[] = [
   {
     id: 'pickup',
     name: 'איסוף עצמי מהבוטיק',
+    name_en: 'Self Pickup from Boutique',
     price: 0,
     deliveryDaysText: 'איסוף בתיאום מראש תוך יום עסקים אחד',
+    deliveryDaysText_en: 'Pickup by prior coordination within 1 business day',
   },
   {
     id: 'standard',
     name: 'משלוח רגיל עם שליח עד הבית',
+    name_en: 'Standard Doorstep Courier',
     price: 35,
     deliveryDaysText: 'אספקה של עד 3 ימי עסקים',
+    deliveryDaysText_en: 'Delivery within 3 business days',
   },
   {
     id: 'express',
     name: 'משלוח אקספרס VIP מהיר',
+    name_en: 'VIP Express Same-Day / Next-Day Courier',
     price: 65,
     deliveryDaysText: 'אספקה מהירה עד 24 שעות בימי עסקים',
+    deliveryDaysText_en: 'Fast delivery within 24 business hours',
   },
 ];
 

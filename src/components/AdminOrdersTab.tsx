@@ -20,7 +20,11 @@ import { useStore } from '../context/StoreContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { OrderRecord, OrderStatus } from '../types/store';
 import { buildDeliveryConfirmUrl, buildWhatsappUrl, formatIsraeliPrice } from '../utils/formatters';
-import { STATUS_LABELS_BI, translateShippingName } from '../i18n/translations';
+import {
+  getLocalizedCartItemDisplay,
+  STATUS_LABELS_BI,
+  translateShippingName,
+} from '../i18n/translations';
 import { DeliveryConfirmTarget } from './DeliveryConfirmModal';
 
 const STATUS_KEYS: OrderStatus[] = ['new', 'preparing', 'ready_or_shipped', 'completed'];
@@ -405,7 +409,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                             ? lang === 'en'
                               ? 'Free'
                               : 'ללא עלות'
-                            : formatIsraeliPrice(order.shippingPrice)}
+                            : formatIsraeliPrice(order.shippingPrice, lang)}
                         </span>
                       )}
                     </div>
@@ -456,7 +460,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                   </div>
                   <div className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums">
                     {lang === 'en' ? 'Total: ' : 'סה״כ הזמנה: '}
-                    {formatIsraeliPrice(order.total)}
+                    {formatIsraeliPrice(order.total, lang)}
                   </div>
                 </div>
 
@@ -471,6 +475,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                     {order.items.map((item, idx) => {
                       const isCustom = item.kind === 'custom' || Boolean(item.customDetails);
                       const details = item.customDetails;
+                      const locItem = getLocalizedCartItemDisplay(item, store, lang);
 
                       return (
                         <div
@@ -480,7 +485,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                               <span>
-                                {idx + 1}. {item.title}
+                                {idx + 1}. {locItem.title}
                               </span>
                               <span className="text-xs font-semibold text-[#8D3A40] dark:text-[#D4AF37] tabular-nums">
                                 ({lang === 'en' ? `Qty ${item.quantity}` : `כמות: ${item.quantity}`})
@@ -497,26 +502,26 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                               </span>
                             </div>
                             <div className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
-                              {formatIsraeliPrice(item.unitPrice * item.quantity)}
+                              {formatIsraeliPrice(item.unitPrice * item.quantity, lang)}
                             </div>
                           </div>
 
                           {isCustom && details && (
                             <div className="space-y-2 text-xs text-[#6B141A] dark:text-[#FDF8F5]">
                               <div className="flex flex-wrap gap-x-4 gap-y-1 text-[#8D3A40] dark:text-[#E8D5D7]">
-                                {details.boxName && (
+                                {locItem.boxName && (
                                   <span>
                                     {lang === 'en' ? 'Box: ' : 'סוג קופסה: '}
                                     <strong className="text-[#6B141A] dark:text-[#FDF8F5]">
-                                      {details.boxName}
+                                      {locItem.boxName}
                                     </strong>
                                   </span>
                                 )}
-                                {details.balloonName && (
+                                {locItem.balloonName && (
                                   <span>
                                     {lang === 'en' ? 'Balloon: ' : 'בלון: '}
                                     <strong className="text-[#6B141A] dark:text-[#FDF8F5]">
-                                      {details.balloonName}
+                                      {locItem.balloonName}
                                     </strong>
                                   </span>
                                 )}
@@ -527,7 +532,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                                 <div className="rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border-2 border-[#D4AF37]/80 px-3.5 py-2.5 flex items-center gap-2.5">
                                   <Sparkles className="w-4 h-4 text-[#D4AF37] shrink-0" />
                                   <div>
-                                    <span className="text-[11px] font-bold text-[#B68F20] dark:text-[#D4AF37] ml-1.5">
+                                    <span className="text-[11px] font-bold text-[#B68F20] dark:text-[#D4AF37] me-1.5">
                                       {lang === 'en'
                                         ? 'Exact Balloon Inscription: '
                                         : 'כיתוב מדויק על הבלון: '}
@@ -539,7 +544,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                                 </div>
                               )}
 
-                              {details.addons && details.addons.length > 0 && (
+                              {locItem.addons.length > 0 && (
                                 <div className="rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/30 px-3 py-2">
                                   <span className="font-bold text-[#8D3A40] dark:text-[#D4AF37]">
                                     {lang === 'en'
@@ -547,7 +552,7 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({ onOpenSmsConfirm
                                       : 'תוספות ורכיבים שנבחרו: '}
                                   </span>
                                   <span className="text-[#6B141A] dark:text-[#FDF8F5] font-medium">
-                                    {details.addons.map((a) => a.name).join(' · ')}
+                                    {locItem.addons.map((a) => a.name).join(' · ')}
                                   </span>
                                 </div>
                               )}

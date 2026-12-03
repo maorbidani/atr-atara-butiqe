@@ -147,19 +147,30 @@ function normalizeSingleCartItem(rawItem: unknown, idx: number): CartItem | null
           return {
             id: String(ao.id ?? `addon-${aIdx}`),
             name: String(ao.name ?? ao.title ?? ''),
+            name_en: typeof ao.name_en === 'string' ? ao.name_en : undefined,
             price: Number(ao.price ?? 0),
           };
         }
         return null;
       })
-      .filter((x): x is { id: string; name: string; price: number } => Boolean(x && x.name));
+      .filter((x): x is { id: string; name: string; name_en?: string; price: number } =>
+        Boolean(x && x.name)
+      );
 
     customDetails = {
       boxId: String(detailsObj.boxId ?? detailsObj.box_id ?? ''),
       boxName: String(detailsObj.boxName ?? detailsObj.box_name ?? ''),
+      boxName_en:
+        typeof (detailsObj.boxName_en ?? detailsObj.box_name_en) === 'string'
+          ? String(detailsObj.boxName_en ?? detailsObj.box_name_en)
+          : undefined,
       boxPrice: Number(detailsObj.boxPrice ?? detailsObj.box_price ?? 0),
       balloonId: String(detailsObj.balloonId ?? detailsObj.balloon_id ?? ''),
       balloonName: String(detailsObj.balloonName ?? detailsObj.balloon_name ?? ''),
+      balloonName_en:
+        typeof (detailsObj.balloonName_en ?? detailsObj.balloon_name_en) === 'string'
+          ? String(detailsObj.balloonName_en ?? detailsObj.balloon_name_en)
+          : undefined,
       balloonPrice: Number(detailsObj.balloonPrice ?? detailsObj.balloon_price ?? 0),
       balloonText: String(detailsObj.balloonText ?? detailsObj.balloon_text ?? ''),
       addons,
@@ -168,6 +179,7 @@ function normalizeSingleCartItem(rawItem: unknown, idx: number): CartItem | null
   }
 
   const title = String(r.title ?? r.name ?? (kind === 'custom' ? 'מארז בהרכבה אישית' : 'מארז מתנה'));
+  const title_en = typeof r.title_en === 'string' ? r.title_en : undefined;
   const unitPrice = Number(r.unitPrice ?? r.unit_price ?? r.price ?? 0);
   const quantity = Math.max(1, Number(r.quantity ?? 1) || 1);
 
@@ -175,6 +187,7 @@ function normalizeSingleCartItem(rawItem: unknown, idx: number): CartItem | null
     cartItemId: String(r.cartItemId ?? r.cart_item_id ?? r.id ?? `item-${idx}`),
     kind,
     title,
+    title_en,
     unitPrice,
     quantity,
     image: String(r.image ?? ''),
@@ -417,14 +430,56 @@ function sanitizeStorePayload(raw: unknown): StoreState | null {
         .filter((o): o is OrderRecord => Boolean(o))
     : [];
 
+  const packages = hasPackages
+    ? (candidate.packages as ReadyPackage[]).map((pkg) => {
+        const seed = INITIAL_PACKAGES.find((s) => s.id === pkg.id);
+        return {
+          ...pkg,
+          name_en:
+            pkg.name_en ||
+            (seed && pkg.name === seed.name ? seed.name_en : undefined),
+          description_en:
+            pkg.description_en ||
+            (seed && pkg.description === seed.description
+              ? seed.description_en
+              : undefined),
+        };
+      })
+    : INITIAL_PACKAGES;
+
+  const builderComponents = hasComponents
+    ? (candidate.builderComponents as BuilderComponent[]).map((comp) => {
+        const seed = INITIAL_BUILDER_COMPONENTS.find((s) => s.id === comp.id);
+        return {
+          ...comp,
+          name_en:
+            comp.name_en ||
+            (seed && comp.name === seed.name ? seed.name_en : undefined),
+        };
+      })
+    : INITIAL_BUILDER_COMPONENTS;
+
+  const shippingOptions = hasShipping
+    ? (candidate.shippingOptions as ShippingOption[]).map((opt) => {
+        const seed = INITIAL_SHIPPING_OPTIONS.find((s) => s.id === opt.id);
+        return {
+          ...opt,
+          name_en:
+            opt.name_en ||
+            (seed && opt.name === seed.name ? seed.name_en : undefined),
+          deliveryDaysText_en:
+            opt.deliveryDaysText_en ||
+            (seed && opt.deliveryDaysText === seed.deliveryDaysText
+              ? seed.deliveryDaysText_en
+              : undefined),
+        };
+      })
+    : INITIAL_SHIPPING_OPTIONS;
+
   return {
-    packages: hasPackages ? (candidate.packages as ReadyPackage[]) : INITIAL_PACKAGES,
-    builderComponents: hasComponents
-      ? (candidate.builderComponents as BuilderComponent[])
-      : INITIAL_BUILDER_COMPONENTS,
-    shippingOptions: hasShipping
-      ? (candidate.shippingOptions as ShippingOption[])
-      : INITIAL_SHIPPING_OPTIONS,
+    packages,
+    builderComponents,
+    shippingOptions,
     settings: hasSettings
       ? { ...INITIAL_SETTINGS, ...(candidate.settings as Partial<StoreSettings>) }
       : INITIAL_SETTINGS,

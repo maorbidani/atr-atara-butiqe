@@ -12,7 +12,7 @@ import { useStore } from '../context/StoreContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { OrderRecord } from '../types/store';
 import { formatIsraeliPrice } from '../utils/formatters';
-import { translateShippingName } from '../i18n/translations';
+import { getLocalizedCartItemDisplay, translateShippingName } from '../i18n/translations';
 
 export interface DeliveryConfirmTarget {
   orderIdOrNumber: string;
@@ -37,8 +37,8 @@ export const DeliveryConfirmModal: React.FC<DeliveryConfirmModalProps> = ({
   onClose,
   onConfirmedGoToCompletedArchive,
 }) => {
-  const { orders, confirmOrderDelivery, refreshOrders } = useStore();
-  const { lang, t, isLoggedIn, completeCustomerLogin } = usePreferences();
+  const { store, orders, confirmOrderDelivery, refreshOrders } = useStore();
+  const { lang, isRtl, t, isLoggedIn, completeCustomerLogin } = usePreferences();
   const [isConfirming, setIsConfirming] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorText, setErrorText] = useState('');
@@ -102,6 +102,7 @@ export const DeliveryConfirmModal: React.FC<DeliveryConfirmModalProps> = ({
       onClick={onClose}
     >
       <div
+        dir={isRtl ? 'rtl' : 'ltr'}
         onClick={(e) => e.stopPropagation()}
         className="bg-[#FFFFFF] dark:bg-[#2D0C10] w-full max-w-lg rounded-3xl border-2 border-[#D4AF37] p-6 sm:p-8 space-y-5 shadow-[0_28px_70px_-14px_rgba(107,20,26,0.35)]"
       >
@@ -168,7 +169,7 @@ export const DeliveryConfirmModal: React.FC<DeliveryConfirmModalProps> = ({
                   </span>
                 </div>
                 <div className="text-sm font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
-                  {formatIsraeliPrice(matchedOrder.total)}
+                  {formatIsraeliPrice(matchedOrder.total, lang)}
                 </div>
               </div>
 
@@ -189,25 +190,28 @@ export const DeliveryConfirmModal: React.FC<DeliveryConfirmModalProps> = ({
 
               {matchedOrder.items.length > 0 && (
                 <div className="pt-1.5 space-y-1">
-                  {matchedOrder.items.map((item, idx) => (
-                    <div
-                      key={item.cartItemId || idx}
-                      className="flex items-center justify-between gap-2 text-xs text-[#6B141A] dark:text-[#FDF8F5]"
-                    >
-                      <span className="inline-flex items-center gap-1.5 truncate">
-                        <Gift className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
-                        <span className="truncate font-medium">
-                          {item.title} (×{item.quantity})
+                  {matchedOrder.items.map((item, idx) => {
+                    const locItem = getLocalizedCartItemDisplay(item, store, lang);
+                    return (
+                      <div
+                        key={item.cartItemId || idx}
+                        className="flex items-center justify-between gap-2 text-xs text-[#6B141A] dark:text-[#FDF8F5]"
+                      >
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          <Gift className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                          <span className="truncate font-medium">
+                            {locItem.title} (×{item.quantity})
+                          </span>
                         </span>
-                      </span>
-                      {item.customDetails?.balloonText && (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-[#B68F20] dark:text-[#D4AF37] shrink-0">
-                          <Sparkles className="w-3 h-3" />
-                          <span>&ldquo;{item.customDetails.balloonText}&rdquo;</span>
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                        {item.customDetails?.balloonText && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[#B68F20] dark:text-[#D4AF37] shrink-0">
+                            <Sparkles className="w-3 h-3" />
+                            <span>&ldquo;{item.customDetails.balloonText}&rdquo;</span>
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

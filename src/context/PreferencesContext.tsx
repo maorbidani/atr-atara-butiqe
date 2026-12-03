@@ -1,10 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { UI_TEXT } from '../i18n/translations';
+import { supabase } from '../supabaseClient';
 import { AppLanguage, normalizePhoneDigits } from '../utils/validators';
 
 export type AppTheme = 'light' | 'dark';
 
 export interface CustomerSession {
+  username?: string;
   email: string;
   phone: string;
   name?: string;
@@ -62,10 +64,11 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const raw = window.sessionStorage.getItem(CUSTOMER_SESSION_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as Partial<CustomerSession>;
-      if (parsed.email && parsed.phone) {
+      if (parsed.email && (parsed.phone || parsed.username)) {
         return {
-          email: parsed.email.trim(),
-          phone: normalizePhoneDigits(parsed.phone),
+          username: parsed.username?.trim() || undefined,
+          email: parsed.email.trim().toLowerCase(),
+          phone: normalizePhoneDigits(parsed.phone || ''),
           name: parsed.name?.trim() || undefined,
           loggedInAt: parsed.loggedInAt || new Date().toISOString(),
         };
@@ -124,8 +127,9 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const completeCustomerLogin = useCallback(
     (payload: Omit<CustomerSession, 'loggedInAt'>) => {
       const session: CustomerSession = {
+        username: payload.username?.trim() || undefined,
         email: payload.email.trim().toLowerCase(),
-        phone: normalizePhoneDigits(payload.phone),
+        phone: normalizePhoneDigits(payload.phone || ''),
         name: payload.name?.trim() || undefined,
         loggedInAt: new Date().toISOString(),
       };
@@ -149,6 +153,9 @@ export const PreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ c
       window.sessionStorage.removeItem(CUSTOMER_SESSION_KEY);
     } catch {
       // ignore
+    }
+    if (supabase) {
+      void supabase.auth.signOut();
     }
   }, []);
 

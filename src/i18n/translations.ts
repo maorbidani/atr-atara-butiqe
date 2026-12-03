@@ -1,5 +1,29 @@
-import { CategoryId, OrderStatus } from '../types/store';
+import {
+  BuilderComponent,
+  CartItem,
+  Category,
+  CategoryId,
+  OrderStatus,
+  ReadyPackage,
+  ShippingOption,
+  StoreState,
+} from '../types/store';
+import {
+  INITIAL_BUILDER_COMPONENTS,
+  INITIAL_PACKAGES,
+  INITIAL_SHIPPING_OPTIONS,
+} from '../data/initialStoreData';
 import { AppLanguage } from '../utils/validators';
+
+const SEED_PACKAGE_MAP = new Map<string, ReadyPackage>(
+  INITIAL_PACKAGES.map((p) => [p.id, p])
+);
+const SEED_COMPONENT_MAP = new Map<string, BuilderComponent>(
+  INITIAL_BUILDER_COMPONENTS.map((c) => [c.id, c])
+);
+const SEED_SHIPPING_MAP = new Map<string, ShippingOption>(
+  INITIAL_SHIPPING_OPTIONS.map((s) => [s.id, s])
+);
 
 export const CATEGORY_EN: Record<CategoryId, { name: string; subtitle: string }> = {
   anniversary: { name: 'Anniversaries & Love', subtitle: 'Romantic luxury crafted with care' },
@@ -20,21 +44,182 @@ export const STATUS_LABELS_BI: Record<OrderStatus, { he: string; en: string }> =
   completed: { he: 'הושלם', en: 'Completed' },
 };
 
+export function getLocalizedCategory(
+  category: Category,
+  lang: AppLanguage
+): { name: string; subtitle: string } {
+  if (lang === 'he') {
+    return { name: category.name, subtitle: category.subtitle };
+  }
+  return {
+    name: category.name_en?.trim() || CATEGORY_EN[category.id]?.name || category.name,
+    subtitle:
+      category.subtitle_en?.trim() || CATEGORY_EN[category.id]?.subtitle || category.subtitle,
+  };
+}
+
+export function getLocalizedPackage(
+  pkg: ReadyPackage,
+  lang: AppLanguage
+): { name: string; description: string } {
+  if (lang === 'he') {
+    return { name: pkg.name, description: pkg.description };
+  }
+  const seed = SEED_PACKAGE_MAP.get(pkg.id);
+  const nameEn =
+    pkg.name_en?.trim() ||
+    (seed && pkg.name === seed.name ? seed.name_en : undefined);
+  const descEn =
+    pkg.description_en?.trim() ||
+    (seed && pkg.description === seed.description ? seed.description_en : undefined);
+
+  return {
+    name: nameEn || pkg.name,
+    description: descEn || pkg.description,
+  };
+}
+
+export function getLocalizedComponentName(
+  comp: Pick<BuilderComponent, 'id' | 'name' | 'name_en'>,
+  lang: AppLanguage
+): string {
+  if (lang === 'he') return comp.name;
+  const seed = SEED_COMPONENT_MAP.get(comp.id);
+  return (
+    comp.name_en?.trim() ||
+    (seed && comp.name === seed.name ? seed.name_en : undefined) ||
+    comp.name
+  );
+}
+
 export function translateShippingName(name: string, lang: AppLanguage): string {
   if (lang === 'he') return name;
   if (name.includes('איסוף')) return 'Self Pickup from Boutique';
-  if (name.includes('מהיר') || name.includes('אקספרס')) return 'Express Courier Delivery';
-  if (name.includes('סטנדרטי') || name.includes('שליח')) return 'Standard Doorstep Courier';
+  if (name.includes('מהיר') || name.includes('אקספרס')) return 'VIP Express Same-Day / Next-Day Courier';
+  if (name.includes('רגיל') || name.includes('סטנדרטי') || name.includes('שליח')) {
+    return 'Standard Doorstep Courier';
+  }
   return name;
 }
 
 export function translateShippingDays(text: string | undefined, lang: AppLanguage): string {
   if (!text) return '';
   if (lang === 'he') return text;
-  if (text.includes('תיאום')) return 'Pickup by prior coordination';
+  if (text.includes('תיאום')) return 'Pickup by prior coordination within 1 business day';
   if (text.includes('3')) return 'Delivery within 3 business days';
-  if (text.includes('24')) return 'Same / next business day';
+  if (text.includes('24')) return 'Fast delivery within 24 business hours';
   return text;
+}
+
+export function getLocalizedShipping(
+  opt: ShippingOption,
+  lang: AppLanguage
+): { name: string; deliveryDaysText: string } {
+  if (lang === 'he') {
+    return { name: opt.name, deliveryDaysText: opt.deliveryDaysText };
+  }
+  const seed = SEED_SHIPPING_MAP.get(opt.id);
+  return {
+    name:
+      opt.name_en?.trim() ||
+      (seed && opt.name === seed.name ? seed.name_en : undefined) ||
+      translateShippingName(opt.name, lang),
+    deliveryDaysText:
+      opt.deliveryDaysText_en?.trim() ||
+      (seed && opt.deliveryDaysText === seed.deliveryDaysText
+        ? seed.deliveryDaysText_en
+        : undefined) ||
+      translateShippingDays(opt.deliveryDaysText, lang),
+  };
+}
+
+export function getLocalizedCartItemDisplay(
+  item: CartItem,
+  store: StoreState,
+  lang: AppLanguage
+): {
+  title: string;
+  boxName: string;
+  balloonName: string;
+  addons: { id: string; name: string; price: number }[];
+} {
+  if (lang === 'he') {
+    return {
+      title: item.title,
+      boxName: item.customDetails?.boxName || '',
+      balloonName: item.customDetails?.balloonName || '',
+      addons: item.customDetails?.addons || [],
+    };
+  }
+
+  // Ready package localization
+  if (item.kind !== 'custom' && !item.customDetails) {
+    const storePkg = item.readyPackageId
+      ? store.packages.find((p) => p.id === item.readyPackageId)
+      : store.packages.find((p) => p.name === item.title);
+    const seedPkg = item.readyPackageId ? SEED_PACKAGE_MAP.get(item.readyPackageId) : undefined;
+    const resolvedTitle =
+      item.title_en?.trim() ||
+      (storePkg ? getLocalizedPackage(storePkg, 'en').name : undefined) ||
+      seedPkg?.name_en ||
+      item.title;
+
+    return {
+      title: resolvedTitle,
+      boxName: '',
+      balloonName: '',
+      addons: [],
+    };
+  }
+
+  const d = item.customDetails;
+  const storeBox = d?.boxId
+    ? store.builderComponents.find((c) => c.id === d.boxId)
+    : store.builderComponents.find((c) => c.name === d?.boxName);
+  const seedBox = d?.boxId ? SEED_COMPONENT_MAP.get(d.boxId) : undefined;
+  const resolvedBoxName =
+    d?.boxName_en?.trim() ||
+    (storeBox ? getLocalizedComponentName(storeBox, 'en') : undefined) ||
+    seedBox?.name_en ||
+    d?.boxName ||
+    '';
+
+  const storeBalloon = d?.balloonId
+    ? store.builderComponents.find((c) => c.id === d.balloonId)
+    : store.builderComponents.find((c) => c.name === d?.balloonName);
+  const seedBalloon = d?.balloonId ? SEED_COMPONENT_MAP.get(d.balloonId) : undefined;
+  const resolvedBalloonName =
+    d?.balloonName_en?.trim() ||
+    (storeBalloon ? getLocalizedComponentName(storeBalloon, 'en') : undefined) ||
+    seedBalloon?.name_en ||
+    (d?.balloonName === 'ללא בלון' ? 'No Balloon' : d?.balloonName) ||
+    '';
+
+  const resolvedAddons = (d?.addons || []).map((a) => {
+    const storeAddon = store.builderComponents.find((c) => c.id === a.id || c.name === a.name);
+    const seedAddon = SEED_COMPONENT_MAP.get(a.id);
+    const resolvedAddonName =
+      a.name_en?.trim() ||
+      (storeAddon ? getLocalizedComponentName(storeAddon, 'en') : undefined) ||
+      seedAddon?.name_en ||
+      a.name;
+    return {
+      id: a.id,
+      name: resolvedAddonName,
+      price: a.price,
+    };
+  });
+
+  const resolvedTitle =
+    item.title_en?.trim() ||
+    (resolvedBoxName ? `Custom Box · ${resolvedBoxName}` : 'Custom Designed Box');
+
+  return {
+    title: resolvedTitle,
+    boxName: resolvedBoxName,
+    balloonName: resolvedBalloonName,
+    addons: resolvedAddons,
+  };
 }
 
 export const UI_TEXT = {
@@ -123,7 +308,8 @@ export const UI_TEXT = {
     cartItemsHeading: 'הפריטים בסל',
     proceedToCheckoutBtn: 'המשך לתשלום',
     backToCartReviewBtn: 'חזרה לסקירת הסל',
-    authRequiredForCheckoutNote: 'בעת לחיצה על המשך לתשלום תתבקשו להתחבר בקצרה עם מייל ונייד (סל הקניות נשמר במלואו)',
+    authRequiredForCheckoutNote:
+      'בעת לחיצה על המשך לתשלום תתבקשו להתחבר עם שם משתמש וקוד אימות למייל (סל הקניות נשמר במלואו)',
     shippingHeading: 'בחירת אופן קבלה ומשלוח',
     urgentTitle: 'צריכים את המתנה דחוף להיום? לחצו כאן לבדיקת זמינות מיידית מולנו בוואטסאפ',
     urgentBtn: 'זמינות מיידית בוואטסאפ',
@@ -157,23 +343,43 @@ export const UI_TEXT = {
     confirmedTrackBtn: 'צפייה ומעקב באזור האישי',
     confirmedBackHomeBtn: 'חזרה לדף הבית',
     authModalTitle: 'התחברות לאזור האישי ולתשלום',
-    authModalSubtitle: 'הזינו מייל ונייד לקבלת קוד אימות חד-פעמי ב-SMS',
+    authModalSubtitle: 'התחברות מאובטחת באמצעות שם משתמש ייחודי וקוד אימות במייל',
+    authUsernameLabel: 'שם משתמש',
+    authUsernamePlaceholder: 'לדוגמה: atara2026 (אותיות ומספרים בלבד, מינ׳ 3 תווים)',
+    authForgotUsernameLink: 'שכחת שם משתמש?',
     authEmailLabel: 'כתובת אימייל',
-    authPhoneLabel: 'מספר טלפון נייד (10 ספרות)',
-    authNameLabel: 'שם מלא (אופציונלי)',
-    authSendCodeBtn: 'שלח קוד אימות',
-    authCodeBannerPrefix: 'קוד אימות נשלח לנייד שלך:',
-    authCodeInputLabel: 'הזינו קוד אימות בן 6 ספרות',
-    authVerifyBtn: 'אמת קוד והתחבר',
-    authChangeDetailsBtn: 'עריכת פרטי מייל / טלפון',
-    authWrongCode: 'קוד האימות שגוי. הקוד לבדיקה הוא 123456',
-    authSecurityNote: 'מטעמי אבטחה, ההתחברות נשמרת לסשן הפתוח בלבד ומתנתקת אוטומטית בסגירת הדפדפן.',
+    authPhoneLabel: 'טלפון נייד (חובה בהרשמה חדשה)',
+    authPhoneHintReturning: 'משתמש קיים? הטלפון יישלף אוטומטית אם יישאר ריק',
+    authSendCodeBtn: 'שלח קוד למייל',
+    authSendingCodeBtn: 'בודק פרטים ושולח קוד למייל...',
+    authCodeSentBanner: 'קוד אימות נשלח לכתובת המייל שלך',
+    authCodeInputLabel: 'הזינו קוד אימות בן 6 ספרות מהמייל',
+    authVerifyBtn: 'אמת והתחבר',
+    authVerifyingBtn: 'מאמת קוד ומתחבר...',
+    authResendBtn: 'שלח קוד מחדש',
+    authResendCountdownPrefix: 'ניתן לשלוח קוד מחדש בעוד',
+    authResendCountdownSuffix: 'שנ׳',
+    authWrongCode: 'קוד האימות שגוי או שפג תוקפו. בדקו את המייל ונסו שוב.',
+    authUsernameTakenError:
+      'שם משתמש זה כבר תפוס על ידי משתמש אחר, אנא בחר שם משתמש שונה',
+    authEmailRegisteredErrorPrefix: 'כתובת מייל זו כבר רשומה תחת שם משתמש אחר.',
+    authEmailRegisteredRecoverAction: 'שכחת את שם המשתמש? לחץ לשחזור',
+    authForgotTitle: 'שחזור שם משתמש',
+    authForgotSubtitle: 'הזינו את כתובת האימייל שאיתה נרשמתם ונשלח אליכם את שם המשתמש במייל',
+    authForgotSubmitBtn: 'שלח לי את שם המשתמש',
+    authForgotSubmittingBtn: 'בודק במערכת ושולח מייל...',
+    authForgotNotFoundError: 'כתובת מייל זו אינה רשומה במערכת',
+    authForgotSentSuccess: 'שם המשתמש נשלח לכתובת המייל שלך',
+    authForgotBackBtn: 'חזרה להתחברות',
+    authSecurityNote:
+      'מטעמי אבטחה, ההתחברות נשמרת לסשן הפתוח בלבד ומתנתקת אוטומטית בסגירת הדפדפן. סל הקניות נשמר בנפרד.',
     personalTitle: 'האזור האישי שלי',
     personalSubtitle: 'מעקב בזמן אמת אחר ההזמנות שלך בעטרה בוטיק',
     personalLogoutBtn: 'התנתקות מהחשבון',
     personalNotLoggedTitle: 'התחברו לצפייה בהזמנות שלכם',
-    personalNotLoggedDesc: 'הזינו אימייל ומספר נייד כדי לעקוב אחר מצב ההזמנות בזמן אמת',
-    personalLoginCta: 'התחברות עם קוד אימות',
+    personalNotLoggedDesc:
+      'התחברו עם שם המשתמש וכתובת האימייל לקבלת קוד אימות למייל ומעקב בזמן אמת',
+    personalLoginCta: 'התחברות עם קוד במייל',
     personalOrdersHeading: 'ההזמנות שלי',
     personalRefreshBtn: 'רענן סטטוס',
     personalNoOrdersTitle: 'עדיין לא נמצאו הזמנות עבור חשבון זה',
@@ -245,9 +451,9 @@ export const UI_TEXT = {
     packagesSuffix: 'boxes',
     searchPlaceholder: 'Search gift boxes by name or contents...',
     budgetAll: 'Any Budget',
-    budgetUnder300: 'Up to 300 ₪',
-    budget300To450: '300–450 ₪',
-    budgetOver450: 'Over 450 ₪',
+    budgetUnder300: 'Up to ₪300',
+    budget300To450: '₪300–₪450',
+    budgetOver450: 'Over ₪450',
     sortLabel: 'Sort:',
     sortDefault: 'Boutique Picks',
     sortPriceAsc: 'Price: Low to High',
@@ -296,7 +502,7 @@ export const UI_TEXT = {
     proceedToCheckoutBtn: 'Proceed to Checkout',
     backToCartReviewBtn: 'Back to Bag Summary',
     authRequiredForCheckoutNote:
-      'Clicking Proceed to Checkout prompts a quick email + SMS sign-in (your bag items remain safely saved).',
+      'Clicking Proceed to Checkout prompts a quick username + Email OTP sign-in (your bag items remain safely saved).',
     shippingHeading: 'Delivery & Pickup Method',
     urgentTitle: 'Need a gift urgently today? Tap here to verify same-day availability via WhatsApp',
     urgentBtn: 'Check Urgent Availability',
@@ -330,24 +536,43 @@ export const UI_TEXT = {
     confirmedTrackBtn: 'Track Order in Personal Area',
     confirmedBackHomeBtn: 'Back to Storefront',
     authModalTitle: 'Sign In to Personal Area & Checkout',
-    authModalSubtitle: 'Enter your email & mobile number to receive a 6-digit SMS code',
+    authModalSubtitle: 'Secure sign-in with your unique username and a 6-digit email verification code',
+    authUsernameLabel: 'Username',
+    authUsernamePlaceholder: 'e.g. atara2026 (letters & numbers only, min 3 chars)',
+    authForgotUsernameLink: 'Forgot username?',
     authEmailLabel: 'Email Address',
-    authPhoneLabel: 'Mobile Number (10 digits)',
-    authNameLabel: 'Full Name (Optional)',
-    authSendCodeBtn: 'Send Verification Code',
-    authCodeBannerPrefix: 'Verification code sent to your mobile:',
-    authCodeInputLabel: 'Enter 6-digit verification code',
+    authPhoneLabel: 'Mobile Phone (Required for new registration)',
+    authPhoneHintReturning: 'Returning customer? Phone fills automatically if left blank',
+    authSendCodeBtn: 'Send Code to Email',
+    authSendingCodeBtn: 'Checking account & sending code...',
+    authCodeSentBanner: 'A verification code has been sent to your email address',
+    authCodeInputLabel: 'Enter 6-digit verification code from your email',
     authVerifyBtn: 'Verify & Sign In',
-    authChangeDetailsBtn: 'Edit email / phone details',
-    authWrongCode: 'Invalid verification code. Please enter 123456 to continue.',
+    authVerifyingBtn: 'Verifying code & signing in...',
+    authResendBtn: 'Resend Code',
+    authResendCountdownPrefix: 'Resend available in',
+    authResendCountdownSuffix: 's',
+    authWrongCode: 'Invalid or expired verification code. Please check your email and try again.',
+    authUsernameTakenError:
+      'This username is already taken by another user, please choose a different username',
+    authEmailRegisteredErrorPrefix: 'This email is already registered under another username.',
+    authEmailRegisteredRecoverAction: 'Forgot your username? Click to recover',
+    authForgotTitle: 'Recover Username',
+    authForgotSubtitle: 'Enter the email address linked to your account and we will send your username by email',
+    authForgotSubmitBtn: 'Send My Username',
+    authForgotSubmittingBtn: 'Looking up account & sending email...',
+    authForgotNotFoundError: 'This email address is not registered in the system',
+    authForgotSentSuccess: 'Your username has been sent to your email address',
+    authForgotBackBtn: 'Back to Sign In',
     authSecurityNote:
-      'For your security, sign-in state is kept in sessionStorage only and logs out automatically when closing the browser.',
+      'For your security, sign-in stays active in sessionStorage only and logs out automatically when closing the browser. Your shopping bag remains saved.',
     personalTitle: 'My Personal Area',
     personalSubtitle: 'Real-time status tracking for your Atara Boutique orders',
     personalLogoutBtn: 'Sign Out',
     personalNotLoggedTitle: 'Sign In to View & Track Your Orders',
-    personalNotLoggedDesc: 'Verify your email & mobile number to track order progress in real time',
-    personalLoginCta: 'Sign In with SMS Code',
+    personalNotLoggedDesc:
+      'Sign in with your unique username and email OTP to track order progress in real time',
+    personalLoginCta: 'Sign In with Email Code',
     personalOrdersHeading: 'My Orders',
     personalRefreshBtn: 'Refresh Status',
     personalNoOrdersTitle: 'No orders found for this account yet',

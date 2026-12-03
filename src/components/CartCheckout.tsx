@@ -18,7 +18,11 @@ import {
 import { useStore } from '../context/StoreContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { buildWhatsappUrl, formatIsraeliPrice } from '../utils/formatters';
-import { translateShippingDays, translateShippingName } from '../i18n/translations';
+import {
+  getLocalizedCartItemDisplay,
+  getLocalizedShipping,
+  translateShippingName,
+} from '../i18n/translations';
 import {
   sanitizeDigitsInput,
   sanitizeNameInput,
@@ -369,7 +373,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
             </div>
             <div className="pt-2 border-t border-[#D4AF37]/30 flex justify-between text-base font-bold">
               <span>{t.totalLabel}</span>
-              <span className="tabular-nums">{formatIsraeliPrice(confirmedOrder.total)}</span>
+              <span className="tabular-nums">{formatIsraeliPrice(confirmedOrder.total, lang)}</span>
             </div>
           </div>
 
@@ -491,6 +495,8 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                       )
                     : 0;
 
+                const locItem = getLocalizedCartItemDisplay(item, store, lang);
+
                 return (
                   <div
                     key={item.cartItemId}
@@ -499,7 +505,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                     <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#F8EFEA] dark:bg-[#3A1116] border border-[#D4AF37]/30 overflow-hidden shrink-0 flex items-center justify-center p-1">
                       <img
                         src={item.image}
-                        alt={item.title}
+                        alt={locItem.title}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain rounded-xl"
                       />
@@ -509,18 +515,18 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <h3 className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] leading-snug">
-                            {item.title}
+                            {locItem.title}
                           </h3>
                           {item.kind === 'ready' && (
                             <p className="text-xs text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5 tabular-nums">
-                              {formatIsraeliPrice(item.unitPrice)}
+                              {formatIsraeliPrice(item.unitPrice, lang)}
                             </p>
                           )}
                         </div>
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.cartItemId)}
-                          aria-label={item.title}
+                          aria-label={locItem.title}
                           className="p-2 text-[#A46469] dark:text-[#CFA8AC] hover:text-[#6B141A] dark:hover:text-[#FDF8F5] rounded-lg transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -531,19 +537,17 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                         <div className="mt-2.5 bg-[#FDF8F5] dark:bg-[#1F080A] rounded-2xl p-3 border border-[#D4AF37]/30 space-y-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2 text-[#6B141A] dark:text-[#FDF8F5]">
                             <span>
-                              <span className="font-semibold">{item.customDetails.boxName}</span>
+                              <span className="font-semibold">{locItem.boxName}</span>
                             </span>
                             <span className="tabular-nums shrink-0 text-[#8D3A40] dark:text-[#E8D5D7]">
-                              {formatIsraeliPrice(boxPrice)}
+                              {formatIsraeliPrice(boxPrice, lang)}
                             </span>
                           </div>
 
-                          {item.customDetails.balloonName && (
+                          {locItem.balloonName && (
                             <div className="flex items-start justify-between gap-2 text-[#6B141A] dark:text-[#FDF8F5]">
                               <div>
-                                <span className="font-semibold">
-                                  {item.customDetails.balloonName}
-                                </span>
+                                <span className="font-semibold">{locItem.balloonName}</span>
                                 {item.customDetails.balloonText && (
                                   <div className="text-[#8D3A40] dark:text-[#D4AF37] mt-0.5">
                                     <span className="font-calligraphy font-bold">
@@ -553,19 +557,19 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                                 )}
                               </div>
                               <span className="tabular-nums shrink-0 text-[#8D3A40] dark:text-[#E8D5D7]">
-                                {formatIsraeliPrice(balloonPrice)}
+                                {formatIsraeliPrice(balloonPrice, lang)}
                               </span>
                             </div>
                           )}
 
-                          {item.customDetails.addons.map((addon) => (
+                          {locItem.addons.map((addon) => (
                             <div
                               key={addon.id}
                               className="flex items-center justify-between gap-2 text-[#6B141A] dark:text-[#FDF8F5]"
                             >
                               <span className="font-semibold">{addon.name}</span>
                               <span className="tabular-nums shrink-0 text-[#8D3A40] dark:text-[#E8D5D7]">
-                                {formatIsraeliPrice(addon.price)}
+                                {formatIsraeliPrice(addon.price, lang)}
                               </span>
                             </div>
                           ))}
@@ -600,7 +604,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                         </div>
 
                         <span className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5] tabular-nums">
-                          {formatIsraeliPrice(item.unitPrice * item.quantity)}
+                          {formatIsraeliPrice(item.unitPrice * item.quantity, lang)}
                         </span>
                       </div>
                     </div>
@@ -622,6 +626,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
             <div className="space-y-3">
               {store.shippingOptions.map((option) => {
                 const isSelected = selectedShipping?.id === option.id;
+                const locShip = getLocalizedShipping(option, lang);
                 return (
                   <button
                     key={option.id}
@@ -645,16 +650,16 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                       </span>
                       <div>
                         <div className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#FDF8F5]">
-                          {translateShippingName(option.name, lang)}
+                          {locShip.name}
                         </div>
                         <div className="text-xs sm:text-sm text-[#8D3A40] dark:text-[#E8D5D7] mt-0.5">
-                          {translateShippingDays(option.deliveryDaysText, lang)}
+                          {locShip.deliveryDaysText}
                         </div>
                       </div>
                     </div>
 
                     <span className="text-sm sm:text-base font-bold text-[#6B141A] dark:text-[#D4AF37] tabular-nums whitespace-nowrap">
-                      {option.price === 0 ? t.freeLabel : formatIsraeliPrice(option.price)}
+                      {option.price === 0 ? t.freeLabel : formatIsraeliPrice(option.price, lang)}
                     </span>
                   </button>
                 );
@@ -690,21 +695,21 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                 <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
                   <span>{t.subtotalLabel}</span>
                   <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
-                    {formatIsraeliPrice(cartSubtotal)}
+                    {formatIsraeliPrice(cartSubtotal, lang)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
                   <span>
-                    {selectedShipping ? translateShippingName(selectedShipping.name, lang) : ''}:
+                    {selectedShipping ? getLocalizedShipping(selectedShipping, lang).name : ''}:
                   </span>
                   <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
-                    {shippingCost === 0 ? t.freeLabel : formatIsraeliPrice(shippingCost)}
+                    {shippingCost === 0 ? t.freeLabel : formatIsraeliPrice(shippingCost, lang)}
                   </span>
                 </div>
                 <div className="pt-2 border-t border-[#D4AF37]/30 flex justify-between text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                   <span>{t.totalLabel}</span>
                   <span className="tabular-nums text-[#6B141A] dark:text-[#D4AF37]">
-                    {formatIsraeliPrice(grandTotal)}
+                    {formatIsraeliPrice(grandTotal, lang)}
                   </span>
                 </div>
               </div>
@@ -748,7 +753,9 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                 <div className="rounded-xl bg-[#FDF8F5] dark:bg-[#1F080A] border border-[#D4AF37]/35 px-3 py-2 flex items-center gap-2 text-xs text-[#6B141A] dark:text-[#E8D5D7]">
                   <UserCheck className="w-4 h-4 text-[#D4AF37] shrink-0" />
                   <span dir="ltr" className="truncate">
-                    {customer.email} · {customer.phone}
+                    {customer.username ? `@${customer.username} · ` : ''}
+                    {customer.email}
+                    {customer.phone ? ` · ${customer.phone}` : ''}
                   </span>
                 </div>
               )}
@@ -1025,21 +1032,21 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
                 <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
                   <span>{t.subtotalLabel}</span>
                   <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
-                    {formatIsraeliPrice(cartSubtotal)}
+                    {formatIsraeliPrice(cartSubtotal, lang)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#8D3A40] dark:text-[#E8D5D7]">
                   <span>
-                    {selectedShipping ? translateShippingName(selectedShipping.name, lang) : ''}:
+                    {selectedShipping ? getLocalizedShipping(selectedShipping, lang).name : ''}:
                   </span>
                   <span className="tabular-nums font-medium text-[#6B141A] dark:text-[#FDF8F5]">
-                    {shippingCost === 0 ? t.freeLabel : formatIsraeliPrice(shippingCost)}
+                    {shippingCost === 0 ? t.freeLabel : formatIsraeliPrice(shippingCost, lang)}
                   </span>
                 </div>
                 <div className="pt-2 border-t border-[#D4AF37]/30 flex justify-between text-base sm:text-lg font-bold text-[#6B141A] dark:text-[#FDF8F5]">
                   <span>{t.totalLabel}</span>
                   <span className="tabular-nums dark:text-[#D4AF37]">
-                    {formatIsraeliPrice(grandTotal)}
+                    {formatIsraeliPrice(grandTotal, lang)}
                   </span>
                 </div>
               </div>

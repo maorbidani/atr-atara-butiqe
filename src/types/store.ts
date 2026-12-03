@@ -9,14 +9,18 @@ export type CategoryId =
 export interface Category {
   id: CategoryId;
   name: string;
+  name_en?: string;
   subtitle: string;
+  subtitle_en?: string;
   iconName: 'Heart' | 'Cake' | 'Baby' | 'Sparkles' | 'Crown' | 'Gem';
 }
 
 export interface ReadyPackage {
   id: string;
   name: string;
+  name_en?: string;
   description: string;
+  description_en?: string;
   price: number;
   categoryId: CategoryId;
   image: string;
@@ -28,6 +32,7 @@ export type BuilderComponentType = 'box' | 'balloon' | 'addon';
 export interface BuilderComponent {
   id: string;
   name: string;
+  name_en?: string;
   type: BuilderComponentType;
   price: number;
   image: string;
@@ -45,8 +50,10 @@ export interface BuilderComponent {
 export interface ShippingOption {
   id: string;
   name: string;
+  name_en?: string;
   price: number;
   deliveryDaysText: string;
+  deliveryDaysText_en?: string;
 }
 
 export interface StoreSettings {
@@ -61,12 +68,14 @@ export interface StoreSettings {
 export interface CustomBuildDetails {
   boxId: string;
   boxName: string;
+  boxName_en?: string;
   boxPrice: number;
   balloonId: string;
   balloonName: string;
+  balloonName_en?: string;
   balloonPrice: number;
   balloonText: string;
-  addons: { id: string; name: string; price: number }[];
+  addons: { id: string; name: string; name_en?: string; price: number }[];
   greetingCard: string;
 }
 
@@ -74,6 +83,7 @@ export interface CartItem {
   cartItemId: string;
   kind: 'ready' | 'custom';
   title: string;
+  title_en?: string;
   unitPrice: number;
   quantity: number;
   image: string;

@@ -170,3 +170,45 @@ export function normalizePhoneDigits(phone: string): string {
   }
   return digits;
 }
+
+/**
+ * Strips whitespace and any characters other than Hebrew/English letters and digits 0-9.
+ */
+export function sanitizeUsernameInput(value: string, maxLength = 30): string {
+  return value.replace(/[^A-Za-z\u0590-\u05FF0-9]/g, '').slice(0, maxLength);
+}
+
+/**
+ * Validates unique username: required, letters and digits only, no spaces, minimum 3 characters.
+ */
+export function validateUsername(value: string, lang: AppLanguage): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return lang === 'he'
+      ? 'שדה חובה — יש להזין שם משתמש'
+      : 'Required — please enter a username';
+  }
+  if (/\s/.test(value)) {
+    return lang === 'he'
+      ? 'שם המשתמש אינו יכול להכיל רווחים'
+      : 'Username cannot contain spaces';
+  }
+  if (!/^[A-Za-z\u0590-\u05FF0-9]+$/.test(trimmed)) {
+    return lang === 'he'
+      ? 'שם המשתמש יכול להכיל אותיות ומספרים בלבד (ללא רווחים או תווים מיוחדים)'
+      : 'Username must contain letters and numbers only (no spaces or special characters)';
+  }
+  if (trimmed.length < 3) {
+    return lang === 'he'
+      ? 'שם המשתמש חייב להכיל לפחות 3 תווים'
+      : 'Username must be at least 3 characters long';
+  }
+  return null;
+}
+
+/**
+ * Escapes SQL LIKE wildcards (% and _) for exact case-insensitive PostgREST ilike lookups.
+ */
+export function escapeSqlLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
