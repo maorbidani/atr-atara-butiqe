@@ -1,0 +1,6 @@
+{
+  "name": "עטרה בוטיק - מארזים שמרגשים באמת",
+  "description": "אפליקציית בוטיק יוקרתית להזמנת מארזי מתנה בעיצוב אישי, עם תצוגה מקדימה חיה של קופסאות, בלונים עם כיתוב אישי ותוספות יוקרה.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

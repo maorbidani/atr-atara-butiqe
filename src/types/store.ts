@@ -1,0 +1,89 @@
+export type CategoryId =
+  | 'anniversary'
+  | 'birthday'
+  | 'newborn'
+  | 'brit'
+  | 'barmitzvah'
+  | 'wedding';
+
+export interface Category {
+  id: CategoryId;
+  name: string;
+  subtitle: string;
+  iconName: 'Heart' | 'Cake' | 'Baby' | 'Sparkles' | 'Crown' | 'Gem';
+}
+
+export interface ReadyPackage {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  categoryId: CategoryId;
+  image: string;
+  inStock: boolean;
+}
+
+export type BuilderComponentType = 'box' | 'balloon' | 'addon';
+
+export interface BuilderComponent {
+  id: string;
+  name: string;
+  type: BuilderComponentType;
+  price: number;
+  image: string;
+  inStock: boolean;
+  layerPosition?:
+    | 'center-left'
+    | 'center-right'
+    | 'front-left'
+    | 'front-right'
+    | 'top-inside-left'
+    | 'top-inside-right';
+  balloonTextColor?: string;
+}
+
+export interface ShippingOption {
+  id: string;
+  name: string;
+  price: number;
+  deliveryDaysText: string;
+}
+
+export interface StoreSettings {
+  businessName: string;
+  tagline: string;
+  logoUrl: string;
+  heroBannerUrl: string;
+  whatsappNumber: string;
+  adminPassword: string;
+}
+
+export interface CustomBuildDetails {
+  boxId: string;
+  boxName: string;
+  boxPrice: number;
+  balloonId: string;
+  balloonName: string;
+  balloonPrice: number;
+  balloonText: string;
+  addons: { id: string; name: string; price: number }[];
+  greetingCard: string;
+}
+
+export interface CartItem {
+  cartItemId: string;
+  kind: 'ready' | 'custom';
+  title: string;
+  unitPrice: number;
+  quantity: number;
+  image: string;
+  readyPackageId?: string;
+  customDetails?: CustomBuildDetails;
+}
+
+export interface StoreState {
+  packages: ReadyPackage[];
+  builderComponents: BuilderComponent[];
+  shippingOptions: ShippingOption[];
+  settings: StoreSettings;
+}

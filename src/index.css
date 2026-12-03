@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #FDF8F5;
+  --bg-pearl: #FFFFFF;
+  --bg-pastel-beige: #F8EFEA;
+  --text-burgundy: #6B141A;
+  --text-burgundy-soft: #8D3A40;
+  --text-burgundy-muted: #A46469;
+  --accent-gold: #D4AF37;
+  --accent-gold-dark: #B68F20;
+  --accent-rose: #E8A5B0;
+  --border-gold-soft: rgba(212, 175, 55, 0.38);
+  --shadow-boutique: 0 12px 34px -10px rgba(107, 20, 26, 0.1);
+}
+
+html,
+body {
+  background-color: var(--bg-cream);
+  color: var(--text-burgundy);
+  font-family: "Assistant", "Heebo", sans-serif;
+  direction: rtl;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: "Heebo", "Assistant", sans-serif;
+}
+
+.font-serif-luxury {
+  font-family: "Frank Ruhl Libre", serif;
+}
+
+.font-calligraphy {
+  font-family: "Playpen Sans", "Frank Ruhl Libre", cursive;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom boutique animations */
+@keyframes floatPulse {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-7px) scale(1.025);
+  }
+}
+
+@keyframes bokehDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.92);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(12px, -18px, 0) scale(1.12);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(-8px, 6px, 0) scale(0.95);
+    opacity: 0.3;
+  }
+}
+
+@keyframes balloonSway {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.2deg);
+  }
+}
+
+.animate-float-pulse {
+  animation: floatPulse 3s ease-in-out infinite;
+}
+
+.animate-bokeh {
+  animation: bokehDrift 4.2s ease-in-out infinite;
+}
+
+.animate-balloon-sway {
+  animation: balloonSway 4s ease-in-out infinite;
+}
+
+/* Custom subtle scrollbars without black */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F8EFEA;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.5);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 20, 26, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-pulse,
+  .animate-bokeh,
+  .animate-balloon-sway {
+    animation: none !important;
+  }
+}
