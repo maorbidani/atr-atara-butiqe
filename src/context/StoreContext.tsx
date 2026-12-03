@@ -36,6 +36,11 @@ export interface CloudNotice {
 
 export type CreateOrderInput = Omit<OrderRecord, 'id' | 'orderNumber' | 'createdAt' | 'status'>;
 
+export interface CreateOrderResult {
+  order: OrderRecord;
+  cloudError?: string;
+}
+
 const STATUS_DB_LABELS: Record<OrderStatus, string> = {
   new: 'הזמנה חדשה',
   preparing: 'בהכנה',
@@ -58,7 +63,7 @@ interface StoreContextValue {
   removeFromCart: (cartItemId: string) => void;
   clearCart: () => void;
   // Orders Actions
-  createOrder: (order: CreateOrderInput) => Promise<OrderRecord>;
+  createOrder: (order: CreateOrderInput) => Promise<CreateOrderResult>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
   deleteOrder: (orderId: string) => Promise<void>;
   refreshOrders: () => Promise<void>;
@@ -589,11 +594,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const createOrder = useCallback(
-    async (payload: CreateOrderInput): Promise<OrderRecord> => {
+    async (payload: CreateOrderInput): Promise<CreateOrderResult> => {
       let createdRecord: OrderRecord | null = null;
+      let cloudError: string | undefined;
 
       // 1. Exact insert to Supabase `orders` table (omit `order_number` so DB auto-generates it)
-      if (supabase) {
+      if (!supabase) {
+        cloudError = 'חיבור Supabase אינו פעיל (supabase client is null)';
+      } else {
         try {
           const insertBody = {
             customer_name: payload.ordererName.trim(),
@@ -617,6 +625,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
           if (error) {
             console.warn('Supabase orders insert error:', error.message);
+            cloudError = error.message || 'שגיאה לא ידועה בשמירת ההזמנה ל-Supabase';
           } else if (data) {
             const extracted = extractOrderRecord(data);
             if (extracted) {
@@ -630,7 +639,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             }
           }
         } catch (err) {
-          console.warn('Supabase orders insert exception:', err);
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn('Supabase orders insert exception:', msg);
+          cloudError = msg;
         }
       }
 
@@ -659,7 +670,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setStore(nextStoreWithOrder);
       void persistStoreToCloud(nextStoreWithOrder, true);
 
-      return createdRecord;
+      return { order: createdRecord, cloudError };
     },
     [persistStoreToCloud]
   );

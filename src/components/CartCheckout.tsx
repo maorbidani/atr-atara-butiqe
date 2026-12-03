@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ArrowRight,
   CreditCard,
+  AlertTriangle,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { buildWhatsappUrl, formatIsraeliPrice } from '../utils/formatters';
@@ -34,6 +35,7 @@ interface ConfirmedOrderSummary {
   subtotal: number;
   total: number;
   itemsText: string;
+  supabaseError?: string;
 }
 
 export const CartCheckout: React.FC<CartCheckoutProps> = ({
@@ -188,7 +190,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
     const shippingDaysText = selectedShipping?.deliveryDaysText || '';
 
     try {
-      const created = await createOrder({
+      const { order: created, cloudError } = await createOrder({
         ordererName: ordererName.trim(),
         ordererPhone: ordererPhone.trim(),
         recipientName: recipientName.trim() || undefined,
@@ -222,6 +224,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
         subtotal: cartSubtotal,
         total: grandTotal,
         itemsText,
+        supabaseError: cloudError,
       };
 
       setConfirmedOrder(summary);
@@ -252,6 +255,27 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
               #{confirmedOrder.orderNumber}
             </span>
           </p>
+
+          {confirmedOrder.supabaseError && (
+            <div
+              role="alert"
+              className="mt-5 rounded-2xl bg-[#F8EFEA] border-2 border-[#6B141A] p-4 text-right text-[#6B141A] shadow-sm"
+            >
+              <div className="flex items-center gap-2 font-bold text-sm">
+                <AlertTriangle className="w-5 h-5 text-[#6B141A] shrink-0" />
+                <span>שגיאה בשמירה לטבלת orders ב-Supabase:</span>
+              </div>
+              <p
+                dir="ltr"
+                className="mt-2 rounded-xl bg-[#FFFFFF] border border-[#E8A5B0] px-3 py-2 text-xs sm:text-sm font-mono text-[#6B141A] break-words select-all text-left"
+              >
+                {confirmedOrder.supabaseError}
+              </p>
+              <p className="mt-2 text-xs text-[#8D3A40]">
+                ההזמנה נשמרה בגיבוי המקומי/גיבוי החנות, ומוצגת כאן הודעת השגיאה המדויקת מהמסד לבדיקה.
+              </p>
+            </div>
+          )}
 
           <div className="mt-6 bg-[#FDF8F5] rounded-2xl border border-[#D4AF37]/35 p-4 text-right space-y-2 text-sm text-[#6B141A]">
             <div className="flex justify-between">
