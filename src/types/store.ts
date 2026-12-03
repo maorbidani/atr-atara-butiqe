@@ -87,3 +87,26 @@ export interface StoreState {
   shippingOptions: ShippingOption[];
   settings: StoreSettings;
 }
+
+export type OrderStatus = 'new' | 'preparing' | 'ready_or_shipped' | 'completed';
+
+export interface OrderRecord {
+  id: string;
+  orderNumber: string;
+  createdAt: string;
+  status: OrderStatus;
+  ordererName: string;
+  ordererPhone: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  shippingName: string;
+  shippingDaysText: string;
+  shippingPrice: number;
+  address?: string;
+  buildingDetails?: string;
+  notes?: string;
+  paymentMethod: 'card' | 'bit';
+  items: CartItem[];
+  subtotal: number;
+  total: number;
+}

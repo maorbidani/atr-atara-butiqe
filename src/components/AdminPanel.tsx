@@ -14,8 +14,11 @@ import {
   RotateCcw,
   ArrowRight,
   Cloud,
+  ClipboardList,
+  Store,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { AdminOrdersTab } from './AdminOrdersTab';
 import { CATEGORIES, PHOTO_ASSETS } from '../data/initialStoreData';
 import {
   BuilderComponent,
@@ -32,11 +35,13 @@ interface AdminPanelProps {
   onExitAdmin: () => void;
 }
 
+type PrimaryAdminTab = 'orders' | 'store';
 type AdminTab = 'packages' | 'builder' | 'shipping' | 'settings';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
   const {
     store,
+    newOrdersCount,
     isCloudSyncing,
     cloudNotice,
     addPackage,
@@ -55,6 +60,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
+  const [mainTab, setMainTab] = useState<PrimaryAdminTab>('orders');
   const [activeTab, setActiveTab] = useState<AdminTab>('packages');
   const [savedNotice, setSavedNotice] = useState('');
 
@@ -312,38 +318,86 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
         </div>
       )}
 
-      {/* Admin Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
-        {(
-          [
-            { id: 'packages', label: 'מארזים מוכנים', icon: Package },
-            { id: 'builder', label: 'רכיבי הרכבה אישית', icon: Layers },
-            { id: 'shipping', label: 'משלוחים וזמני אספקה', icon: Truck },
-            { id: 'settings', label: 'לוגו ופרטי קשר', icon: Settings },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-2xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 border ${
-                active
-                  ? 'bg-[#6B141A] text-[#FDF8F5] border-[#6B141A]'
-                  : 'bg-[#FFFFFF] text-[#6B141A] border-[#D4AF37]/40 hover:bg-[#F8EFEA]'
-              }`}
-            >
-              <Icon className={`w-4 h-4 ${active ? 'text-[#D4AF37]' : 'text-[#8D3A40]'}`} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      {/* TWO PRIMARY ADMIN TABS: 1. הזמנות שבוצעו (Default) | 2. ניהול החנות */}
+      <div className="grid grid-cols-2 gap-3 mb-6">
+        <button
+          type="button"
+          onClick={() => setMainTab('orders')}
+          className={`flex items-center justify-center gap-2.5 py-3.5 px-4 min-h-[54px] rounded-2xl border-2 text-sm sm:text-base font-bold transition-all ${
+            mainTab === 'orders'
+              ? 'bg-[#6B141A] text-[#FDF8F5] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(107,20,26,0.35)]'
+              : 'bg-[#FFFFFF] text-[#6B141A] border-[#D4AF37]/45 hover:bg-[#F8EFEA]'
+          }`}
+        >
+          <ClipboardList
+            className={`w-5 h-5 ${mainTab === 'orders' ? 'text-[#D4AF37]' : 'text-[#8D3A40]'}`}
+          />
+          <span>הזמנות שבוצעו</span>
+          <span
+            className={`min-w-[24px] h-6 px-1.5 rounded-full text-xs font-bold inline-flex items-center justify-center tabular-nums border ${
+              mainTab === 'orders'
+                ? 'bg-[#D4AF37] text-[#6B141A] border-[#FDF8F5]/40'
+                : 'bg-[#6B141A] text-[#FDF8F5] border-[#D4AF37]'
+            }`}
+          >
+            {newOrdersCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMainTab('store')}
+          className={`flex items-center justify-center gap-2.5 py-3.5 px-4 min-h-[54px] rounded-2xl border-2 text-sm sm:text-base font-bold transition-all ${
+            mainTab === 'store'
+              ? 'bg-[#6B141A] text-[#FDF8F5] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(107,20,26,0.35)]'
+              : 'bg-[#FFFFFF] text-[#6B141A] border-[#D4AF37]/45 hover:bg-[#F8EFEA]'
+          }`}
+        >
+          <Store
+            className={`w-5 h-5 ${mainTab === 'store' ? 'text-[#D4AF37]' : 'text-[#8D3A40]'}`}
+          />
+          <span>ניהול החנות</span>
+        </button>
       </div>
 
-      {/* TAB 1: READY PACKAGES */}
-      {activeTab === 'packages' && (
+      {/* PRIMARY TAB 1: ORDERS */}
+      {mainTab === 'orders' && <AdminOrdersTab />}
+
+      {/* PRIMARY TAB 2: STORE MANAGEMENT */}
+      {mainTab === 'store' && (
+        <>
+          {/* Store Sub-Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
+            {(
+              [
+                { id: 'packages', label: 'מארזים מוכנים', icon: Package },
+                { id: 'builder', label: 'רכיבי הרכבה אישית', icon: Layers },
+                { id: 'shipping', label: 'משלוחים וזמני אספקה', icon: Truck },
+                { id: 'settings', label: 'לוגו ופרטי קשר', icon: Settings },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-2xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 border ${
+                    active
+                      ? 'bg-[#6B141A] text-[#FDF8F5] border-[#6B141A]'
+                      : 'bg-[#FFFFFF] text-[#6B141A] border-[#D4AF37]/40 hover:bg-[#F8EFEA]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${active ? 'text-[#D4AF37]' : 'text-[#8D3A40]'}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* TAB 1: READY PACKAGES */}
+          {activeTab === 'packages' && (
         <div className="space-y-5">
           <div className="bg-[#FFFFFF] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 overflow-x-auto pb-1 sm:pb-0">
@@ -1113,6 +1167,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
             </div>
           </form>
         </div>
+      )}
+        </>
       )}
     </div>
   );

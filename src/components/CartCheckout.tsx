@@ -47,6 +47,7 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
     updateCartQuantity,
     removeFromCart,
     clearCart,
+    createOrder,
   } = useStore();
 
   const [selectedShippingId, setSelectedShippingId] = useState<string>(
@@ -180,6 +181,9 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
       })
       .join('\n');
 
+    const shippingName = selectedShipping?.name || 'משלוח';
+    const shippingDaysText = selectedShipping?.deliveryDaysText || '';
+
     const summary: ConfirmedOrderSummary = {
       orderNumber,
       ordererName: ordererName.trim(),
@@ -189,13 +193,31 @@ export const CartCheckout: React.FC<CartCheckoutProps> = ({
       address: address.trim(),
       buildingDetails: buildingDetails.trim(),
       notes: notes.trim(),
-      shippingName: selectedShipping?.name || 'משלוח',
-      shippingDaysText: selectedShipping?.deliveryDaysText || '',
+      shippingName,
+      shippingDaysText,
       shippingPrice: shippingCost,
       subtotal: cartSubtotal,
       total: grandTotal,
       itemsText,
     };
+
+    void createOrder({
+      orderNumber,
+      ordererName: summary.ordererName,
+      ordererPhone: summary.ordererPhone,
+      recipientName: summary.recipientName || undefined,
+      recipientPhone: summary.recipientPhone || undefined,
+      shippingName,
+      shippingDaysText,
+      shippingPrice: shippingCost,
+      address: summary.address || undefined,
+      buildingDetails: summary.buildingDetails || undefined,
+      notes: summary.notes || undefined,
+      paymentMethod,
+      items: cart,
+      subtotal: cartSubtotal,
+      total: grandTotal,
+    });
 
     setConfirmedOrder(summary);
     clearCart();

@@ -13,6 +13,8 @@ import {
   ShippingOption,
   StoreSettings,
   CartItem,
+  OrderRecord,
+  OrderStatus,
 } from '../types/store';
 import {
   INITIAL_PACKAGES,
@@ -20,10 +22,11 @@ import {
   INITIAL_SHIPPING_OPTIONS,
   INITIAL_SETTINGS,
 } from '../data/initialStoreData';
-import { supabase, STORE_TABLE, MAIN_STORE_ROW_ID } from '../supabaseClient';
+import { supabase, STORE_TABLE, ORDERS_TABLE, MAIN_STORE_ROW_ID } from '../supabaseClient';
 
 const STORAGE_KEY = 'atara_boutique_store_v2';
 const CART_STORAGE_KEY = 'atara_boutique_cart_v1';
+const ORDERS_STORAGE_KEY = 'atara_boutique_orders_v1';
 
 export interface CloudNotice {
   type: 'success' | 'error';
@@ -35,6 +38,8 @@ interface StoreContextValue {
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
+  orders: OrderRecord[];
+  newOrdersCount: number;
   isCloudSyncing: boolean;
   cloudNotice: CloudNotice | null;
   clearCloudNotice: () => void;
@@ -42,6 +47,11 @@ interface StoreContextValue {
   updateCartQuantity: (cartItemId: string, delta: number) => void;
   removeFromCart: (cartItemId: string) => void;
   clearCart: () => void;
+  // Orders Actions
+  createOrder: (order: Omit<OrderRecord, 'id' | 'createdAt' | 'status'>) => Promise<OrderRecord>;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  deleteOrder: (orderId: string) => Promise<void>;
+  refreshOrders: () => Promise<void>;
   // Admin Package Actions
   addPackage: (pkg: Omit<ReadyPackage, 'id'>) => void;
   updatePackage: (pkg: ReadyPackage) => void;
@@ -104,6 +114,86 @@ function extractRowStoreData(row: unknown): StoreState | null {
   );
 }
 
+function normalizeOrderStatus(raw: unknown): OrderStatus {
+  if (
+    raw === 'new' ||
+    raw === 'preparing' ||
+    raw === 'ready_or_shipped' ||
+    raw === 'completed'
+  ) {
+    return raw;
+  }
+  return 'new';
+}
+
+function extractOrderRecord(row: unknown): OrderRecord | null {
+  if (!row || typeof row !== 'object') return null;
+  const record = row as Record<string, unknown>;
+  const nested =
+    record.data && typeof record.data === 'object'
+      ? (record.data as Record<string, unknown>)
+      : record;
+
+  const id = String(record.id ?? nested.id ?? '');
+  const orderNumber = String(
+    nested.orderNumber ?? record.order_number ?? record.orderNumber ?? ''
+  );
+  const ordererName = String(
+    nested.ordererName ?? record.orderer_name ?? record.ordererName ?? ''
+  );
+  if (!id || !orderNumber) return null;
+
+  const createdAt = String(
+    nested.createdAt ?? record.created_at ?? record.createdAt ?? new Date().toISOString()
+  );
+
+  const rawItems = nested.items ?? record.items;
+  const items: CartItem[] = Array.isArray(rawItems) ? (rawItems as CartItem[]) : [];
+
+  return {
+    id,
+    orderNumber,
+    createdAt,
+    status: normalizeOrderStatus(record.status ?? nested.status),
+    ordererName,
+    ordererPhone: String(
+      nested.ordererPhone ?? record.orderer_phone ?? record.ordererPhone ?? ''
+    ),
+    recipientName: String(
+      nested.recipientName ?? record.recipient_name ?? record.recipientName ?? ''
+    ) || undefined,
+    recipientPhone: String(
+      nested.recipientPhone ?? record.recipient_phone ?? record.recipientPhone ?? ''
+    ) || undefined,
+    shippingName: String(
+      nested.shippingName ?? record.shipping_name ?? record.shippingName ?? 'משלוח'
+    ),
+    shippingDaysText: String(
+      nested.shippingDaysText ?? record.shipping_days_text ?? record.shippingDaysText ?? ''
+    ),
+    shippingPrice: Number(
+      nested.shippingPrice ?? record.shipping_price ?? record.shippingPrice ?? 0
+    ),
+    address: String(nested.address ?? record.address ?? '') || undefined,
+    buildingDetails:
+      String(
+        nested.buildingDetails ?? record.building_details ?? record.buildingDetails ?? ''
+      ) || undefined,
+    notes: String(nested.notes ?? record.notes ?? '') || undefined,
+    paymentMethod:
+      (nested.paymentMethod ?? record.payment_method) === 'bit' ? 'bit' : 'card',
+    items,
+    subtotal: Number(nested.subtotal ?? record.subtotal ?? 0),
+    total: Number(nested.total ?? record.total ?? 0),
+  };
+}
+
+function sortOrdersNewestFirst(list: OrderRecord[]): OrderRecord[] {
+  return [...list].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+}
+
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -120,8 +210,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return defaultStoreState;
   });
 
+  const [orders, setOrders] = useState<OrderRecord[]>(() => {
+    try {
+      const savedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
+      if (savedOrders) {
+        const parsed = JSON.parse(savedOrders);
+        if (Array.isArray(parsed)) {
+          return sortOrdersNewestFirst(parsed as OrderRecord[]);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
   const storeRef = useRef<StoreState>(store);
   storeRef.current = store;
+
+  const ordersRef = useRef<OrderRecord[]>(orders);
+  ordersRef.current = orders;
 
   const [isCloudSyncing, setIsCloudSyncing] = useState(false);
   const [cloudNotice, setCloudNotice] = useState<CloudNotice | null>(null);
@@ -153,7 +261,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setCloudNotice(null);
   }, []);
 
-  // Cache local copy for fast initial load
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
@@ -170,13 +277,44 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [cart]);
 
-  // Load initial store data from Supabase and subscribe to realtime updates
   useEffect(() => {
+    try {
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+    } catch {
+      // ignore
+    }
+  }, [orders]);
+
+  const fetchOrdersFromCloud = useCallback(async () => {
+    if (!supabase) return;
+    try {
+      const { data, error } = await supabase.from(ORDERS_TABLE).select('*');
+      if (error) {
+        console.warn('Supabase orders fetch error:', error.message);
+        return;
+      }
+      if (Array.isArray(data)) {
+        const parsed = data
+          .map((row) => extractOrderRecord(row))
+          .filter((o): o is OrderRecord => Boolean(o));
+        const sorted = sortOrdersNewestFirst(parsed);
+        ordersRef.current = sorted;
+        setOrders(sorted);
+      }
+    } catch (err) {
+      console.warn('Supabase orders connection error:', err);
+    }
+  }, []);
+
+  // Load initial store data & orders from Supabase and subscribe to realtime updates
+  useEffect(() => {
+    if (!supabase) return;
+    const client = supabase;
     let isCancelled = false;
 
     const loadOrSeedStoreData = async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await client
           .from(STORE_TABLE)
           .select('*')
           .eq('id', MAIN_STORE_ROW_ID)
@@ -190,9 +328,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
 
         if (!data) {
-          // Row doesn't exist yet in Supabase -> seed with current/default data
           const initialPayload = storeRef.current;
-          const { error: seedError } = await supabase
+          const { error: seedError } = await client
             .from(STORE_TABLE)
             .upsert({ id: MAIN_STORE_ROW_ID, data: initialPayload }, { onConflict: 'id' });
 
@@ -213,8 +350,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     void loadOrSeedStoreData();
+    void fetchOrdersFromCloud();
 
-    const channel = supabase
+    const storeChannel = client
       .channel('store_data_realtime')
       .on(
         'postgres_changes',
@@ -234,14 +372,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       )
       .subscribe();
 
+    const ordersChannel = client
+      .channel('orders_realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: ORDERS_TABLE,
+        },
+        () => {
+          void fetchOrdersFromCloud();
+        }
+      )
+      .subscribe();
+
     return () => {
       isCancelled = true;
-      void supabase.removeChannel(channel);
+      void client.removeChannel(storeChannel);
+      void client.removeChannel(ordersChannel);
     };
-  }, []);
+  }, [fetchOrdersFromCloud]);
 
-  const persistToCloud = useCallback(
+  const persistStoreToCloud = useCallback(
     async (nextState: StoreState) => {
+      if (!supabase) return;
       setIsCloudSyncing(true);
       try {
         const { error } = await supabase
@@ -273,14 +428,155 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [showCloudNotice]
   );
 
+  const upsertOrderInCloud = useCallback(async (order: OrderRecord): Promise<boolean> => {
+    if (!supabase) return false;
+    try {
+      // Attempt 1: Flexible JSON data column + status + created_at
+      const { error: err1 } = await supabase.from(ORDERS_TABLE).upsert(
+        {
+          id: order.id,
+          status: order.status,
+          data: order,
+          created_at: order.createdAt,
+        },
+        { onConflict: 'id' }
+      );
+      if (!err1) return true;
+
+      // Attempt 2: Minimal id + data jsonb schema
+      const { error: err2 } = await supabase.from(ORDERS_TABLE).upsert(
+        {
+          id: order.id,
+          data: order,
+        },
+        { onConflict: 'id' }
+      );
+      if (!err2) return true;
+
+      // Attempt 3: Flat relational columns schema
+      const { error: err3 } = await supabase.from(ORDERS_TABLE).upsert(
+        {
+          id: order.id,
+          order_number: order.orderNumber,
+          status: order.status,
+          orderer_name: order.ordererName,
+          orderer_phone: order.ordererPhone,
+          recipient_name: order.recipientName || null,
+          recipient_phone: order.recipientPhone || null,
+          shipping_name: order.shippingName,
+          shipping_days_text: order.shippingDaysText,
+          shipping_price: order.shippingPrice,
+          address: order.address || null,
+          building_details: order.buildingDetails || null,
+          notes: order.notes || null,
+          payment_method: order.paymentMethod,
+          items: order.items,
+          subtotal: order.subtotal,
+          total: order.total,
+          created_at: order.createdAt,
+        },
+        { onConflict: 'id' }
+      );
+      if (!err3) return true;
+
+      console.warn('Supabase order upsert error:', err3.message);
+      return false;
+    } catch (err) {
+      console.warn('Supabase order upsert exception:', err);
+      return false;
+    }
+  }, []);
+
+  const createOrder = useCallback(
+    async (payload: Omit<OrderRecord, 'id' | 'createdAt' | 'status'>): Promise<OrderRecord> => {
+      const newOrder: OrderRecord = {
+        ...payload,
+        id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        createdAt: new Date().toISOString(),
+        status: 'new',
+      };
+
+      const nextOrders = sortOrdersNewestFirst([newOrder, ...ordersRef.current]);
+      ordersRef.current = nextOrders;
+      setOrders(nextOrders);
+
+      await upsertOrderInCloud(newOrder);
+      return newOrder;
+    },
+    [upsertOrderInCloud]
+  );
+
+  const updateOrderStatus = useCallback(
+    async (orderId: string, status: OrderStatus) => {
+      const target = ordersRef.current.find((o) => o.id === orderId);
+      if (!target) return;
+
+      const updatedOrder: OrderRecord = { ...target, status };
+      const nextOrders = ordersRef.current.map((o) => (o.id === orderId ? updatedOrder : o));
+      ordersRef.current = nextOrders;
+      setOrders(nextOrders);
+
+      setIsCloudSyncing(true);
+      const ok = await upsertOrderInCloud(updatedOrder);
+      setIsCloudSyncing(false);
+
+      if (ok) {
+        showCloudNotice({
+          type: 'success',
+          text: 'השינויים נשמרו בענן בהצלחה',
+        });
+      } else {
+        showCloudNotice({
+          type: 'error',
+          text: 'הסטטוס עודכן מקומית (בדקו חיבור טבלת orders ב-Supabase)',
+        });
+      }
+    },
+    [upsertOrderInCloud, showCloudNotice]
+  );
+
+  const deleteOrder = useCallback(
+    async (orderId: string) => {
+      const nextOrders = ordersRef.current.filter((o) => o.id !== orderId);
+      ordersRef.current = nextOrders;
+      setOrders(nextOrders);
+
+      if (!supabase) return;
+      setIsCloudSyncing(true);
+      try {
+        const { error } = await supabase.from(ORDERS_TABLE).delete().eq('id', orderId);
+        if (error) {
+          console.warn('Supabase order delete error:', error.message);
+          showCloudNotice({
+            type: 'error',
+            text: 'נמחק מקומית (שגיאה במחיקה מ-Supabase)',
+          });
+        } else {
+          showCloudNotice({
+            type: 'success',
+            text: 'השינויים נשמרו בענן בהצלחה',
+          });
+        }
+      } catch {
+        showCloudNotice({
+          type: 'error',
+          text: 'נמחק מקומית (שגיאת רשת במחיקה)',
+        });
+      } finally {
+        setIsCloudSyncing(false);
+      }
+    },
+    [showCloudNotice]
+  );
+
   const commitStoreChange = useCallback(
     (updater: (prev: StoreState) => StoreState) => {
       const nextState = updater(storeRef.current);
       storeRef.current = nextState;
       setStore(nextState);
-      void persistToCloud(nextState);
+      void persistStoreToCloud(nextState);
     },
-    [persistToCloud]
+    [persistStoreToCloud]
   );
 
   const addToCart = useCallback((item: Omit<CartItem, 'cartItemId'>) => {
@@ -430,6 +726,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const cartSubtotal = cart.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0);
+  const newOrdersCount = orders.filter((o) => o.status === 'new').length;
 
   return (
     <StoreContext.Provider
@@ -438,6 +735,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cart,
         cartCount,
         cartSubtotal,
+        orders,
+        newOrdersCount,
         isCloudSyncing,
         cloudNotice,
         clearCloudNotice,
@@ -445,6 +744,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateCartQuantity,
         removeFromCart,
         clearCart,
+        createOrder,
+        updateOrderStatus,
+        deleteOrder,
+        refreshOrders: fetchOrdersFromCloud,
         addPackage,
         updatePackage,
         deletePackage,
